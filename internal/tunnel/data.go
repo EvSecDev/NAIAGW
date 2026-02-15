@@ -24,6 +24,10 @@ func PrintDataUsage(interfaceName string, rawOutput bool) (err error) {
 		return
 	}
 	dataUsage := strings.Split(string(dataUsageBytes), ";")
+	if len(dataUsage) <= 10 {
+		err = fmt.Errorf("unexpected vnstat output")
+		return
+	}
 
 	if !rawOutput {
 		fmt.Printf("Interface '%s': Total (rx+tx) data for this month: %s\n", interfaceName, dataUsage[10])

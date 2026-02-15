@@ -4,24 +4,22 @@ import (
 	"fmt"
 	"naiagw/internal/config"
 	"naiagw/internal/global"
-	"naiagw/internal/network"
-	"naiagw/internal/parsing"
+	"naiagw/internal/system"
 	"naiagw/internal/transport/wireguard"
-	"os"
-	"os/exec"
-	"strings"
 )
 
 // Cleanup tunnels and setup if error is encountered while setting up or tearing down
 // Errors are added while cleanup progresses and printed at once - ensures as much cleanup occurs as possible
-func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool) (cleanupErr error) {
+func CleanupTunnels(cfg config.Config, err error, cleanShutdownRequested bool) (cleanupErr error) {
 	if err == nil && !cleanShutdownRequested {
 		return
 	}
 
 	// Transport Handler Temp Obj - Shutdown only needs interface name
-	hop1Cfg := wireguard.New(config.VPN.FirstHop.Interface, "", "", 1500, "", "", 0, nil)
-	hop2Cfg := wireguard.New(config.VPN.SecondHop.Interface, "", "", 1500, "", "", 0, nil)
+	hop1Cfg := wireguard.New(cfg.VPN.FirstHop.Interface, "", "", 1500, "", "", 0, nil)
+	hop2Cfg := wireguard.New(cfg.VPN.SecondHop.Interface, "", "", 1500, "", "", 0, nil)
+
+	sys := system.NewLinux(global.ResolvConf) // New interaction object for Linux OS
 
 	if cleanShutdownRequested {
 		// Regular non-error shutdown message
@@ -37,49 +35,10 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 	// Array for all errors while cleaning up
 	var cleanupErrors string
 
-	// Check what dns resolver is currently set
-	vpnDNSSet, err := parsing.CheckStringPresenceInFile(config.VPN.InternetDNSServer, global.ResolvConf)
+	global.LogMsg("Setting DNS server back to local\n")
+	err = sys.SetDNS(cfg.VPN.InternetDNSServer, cfg.Local.DNSServer)
 	if err != nil {
-		err = fmt.Errorf("failed to check current system DNS resolver: %w", err)
-		cleanupErrors += err.Error()
-	}
-
-	// Only replace with local and write if VPN DNS server is current resolver
-	if vpnDNSSet {
-		global.LogMsg("Setting DNS server back to local\n")
-
-		// Read in existing resolv.conf
-		resolvConfBytes, err := os.ReadFile(global.ResolvConf)
-		if err != nil {
-			err = fmt.Errorf("failed to read resolv.conf file: %w", err)
-			cleanupErrors += err.Error()
-		}
-		resolvConf := string(resolvConfBytes)
-
-		// Replace system DNS server with local DNS nameserver
-		newResolvConf := strings.Replace(resolvConf, config.VPN.InternetDNSServer, config.Local.DNSServer, -1)
-
-		// Open system dns server conf
-		resolvConfFile, err := os.OpenFile(global.ResolvConf, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0644)
-		if err != nil {
-			err = fmt.Errorf("failed to open resolv.conf file: %w", err)
-			cleanupErrors += err.Error()
-		}
-		defer resolvConfFile.Close()
-
-		// Write to system dns server conf
-		_, err = resolvConfFile.WriteString(newResolvConf)
-		if err != nil {
-			err = fmt.Errorf("failed writing to resolv.conf: %w", err)
-			cleanupErrors += err.Error()
-		}
-	}
-
-	// Get list of fw rules
-	cmd := exec.Command("nft", "-a", "list", "ruleset")
-	firewallRules, err := cmd.CombinedOutput()
-	if err != nil {
-		err = fmt.Errorf("failed to retrieve firewall rules to check for postrouting rule: %w", err)
+		err = fmt.Errorf("failed to set new system DNS resolver: %w", err)
 		cleanupErrors += err.Error()
 	}
 
@@ -91,55 +50,22 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 	}
 
 	// Remove 2nd hop postrouting rule if it exists
-	fwRulesStr := string(firewallRules)
-	if !strings.Contains(fwRulesStr, secondHopTunnelIP) {
-		// Nothing to remove
-	} else {
-		// Look for the rule line containing the IP
-		var handle string
-		lines := strings.Split(fwRulesStr, "\n")
-		for _, line := range lines {
-			if strings.Contains(line, secondHopTunnelIP) && strings.Contains(line, "snat") {
-				// Look for "# handle <num>" in the line
-				parts := strings.Split(line, "#")
-				if len(parts) >= 2 {
-					comment := strings.TrimSpace(parts[1])
-					if strings.HasPrefix(comment, "handle") {
-						// Split on space and get the number
-						handleParts := strings.Fields(comment)
-						if len(handleParts) >= 2 {
-							handle = handleParts[1]
-							break
-						}
-					}
-				}
-			}
-		}
-
-		if handle != "" {
-			global.LogMsg("Removing second hop postrouting firewall rule\n")
-			cmd := exec.Command("nft", "delete", "rule", "inet", "nat", "postrouting", "handle", handle)
-			_, err := cmd.CombinedOutput()
-			if err != nil {
-				err = fmt.Errorf("failed to delete postrouting rule for 2nd hop: %w", err)
-				cleanupErrors += err.Error()
-			}
-		}
+	global.LogMsg("Removing second hop postrouting firewall rule\n")
+	err = sys.DeleteSNAT(system.SNATRule{
+		OutInterface: cfg.VPN.SecondHop.Interface,
+		ToIP:         secondHopTunnelIP,
+	})
+	if err != nil {
+		err = fmt.Errorf("failed to delete postrouting rule for 2nd hop: %w", err)
+		cleanupErrors += err.Error()
 	}
 
 	// Shutdown second vpn interface if it exists
-	secondHopInterfaceExists, err := hop2Cfg.IsUp()
+	global.LogMsg("Shutting down second hop interface\n")
+	err = hop2Cfg.Down()
 	if err != nil {
-		err = fmt.Errorf("failed to determine second hop interface presence: %w", err)
+		err = fmt.Errorf("failed to shutdown interface: %w", err)
 		cleanupErrors += err.Error()
-	} else if secondHopInterfaceExists {
-		global.LogMsg("Shutting down second hop interface\n")
-
-		err = hop2Cfg.Down()
-		if err != nil {
-			err = fmt.Errorf("failed to shutdown interface: %w", err)
-			cleanupErrors += err.Error()
-		}
 	}
 
 	firstHopEntranceIP, err := hop1Cfg.GetServerPublicIP()
@@ -148,39 +74,23 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 		cleanupErrors += err.Error()
 	}
 
-	// Check for route presence
-	routeExists, err := network.CheckRoutePresence(firstHopEntranceIP)
+	global.LogMsg("Removing first hop static route\n")
+	err = sys.DeleteRoute(system.RouteRule{
+		Destination: firstHopEntranceIP,
+		Gateway:     cfg.Local.DefaultGW,
+		Interface:   cfg.Local.DefaultGWIntf,
+	})
 	if err != nil {
-		err = fmt.Errorf("failed to retrieve route table: %w", err)
+		err = fmt.Errorf("failed to remove static route to 1st hop: %w", err)
 		cleanupErrors += err.Error()
-	}
-
-	// Only remove route if present
-	if routeExists && len(firstHopEntranceIP) > 4 {
-		global.LogMsg("Removing first hop static route\n")
-
-		// Remove static route to 1st hop entrance host
-		cmd = exec.Command("ip", "route", "del", firstHopEntranceIP, "via", config.Local.DefaultGW, "dev", config.Local.DefaultGWIntf)
-		_, err = cmd.CombinedOutput()
-		if err != nil {
-			err = fmt.Errorf("failed to remove static route to 1st hop: %w", err)
-			cleanupErrors += err.Error()
-		}
 	}
 
 	// Shutdown first vpn interface if it exists
-	firstHopInterfaceExists, err := hop1Cfg.IsUp()
+	global.LogMsg("Shutting down first hop interface\n")
+	err = hop1Cfg.Down()
 	if err != nil {
-		err = fmt.Errorf("failed to determine first hop interface presence: %w", err)
+		err = fmt.Errorf("failed to shutdown interface: %w", err)
 		cleanupErrors += err.Error()
-	} else if firstHopInterfaceExists {
-		global.LogMsg("Shutting down first hop interface\n")
-
-		err = hop1Cfg.Down()
-		if err != nil {
-			err = fmt.Errorf("failed to shutdown interface: %w", err)
-			cleanupErrors += err.Error()
-		}
 	}
 
 	// Log and exit - only error if called with error

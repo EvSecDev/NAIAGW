@@ -10,21 +10,28 @@ import (
 // Activates wireguard interface
 func (cfg *Config) Up() (err error) {
 	cmd := exec.Command("wg-quick", "up", cfg.Interface)
-	output, err := cmd.CombinedOutput()
+	out, err := cmd.CombinedOutput()
 	if err != nil {
-		err = fmt.Errorf("wg up failed: %s: %w", string(output), err)
+		err = fmt.Errorf("wg up failed: %s: %w", string(out), err)
 		return
 	}
 	return
 }
 
-// Deactivates wireguard interface and removes configuration file if present
+// Deactivates wireguard interface if present and removes configuration file if present
 func (cfg *Config) Down() (err error) {
-	cmd := exec.Command("wg-quick", "down", cfg.Interface)
-	output, err := cmd.CombinedOutput()
+	up, err := cfg.IsUp()
 	if err != nil {
-		err = fmt.Errorf("wg down failed: %s: %w", string(output), err)
 		return
+	}
+	if up {
+		cmd := exec.Command("wg-quick", "down", cfg.Interface)
+		var out []byte
+		out, err = cmd.CombinedOutput()
+		if err != nil {
+			err = fmt.Errorf("wg down failed: %s: %w", string(out), err)
+			return
+		}
 	}
 
 	confPath := filepath.Join(DefaultConfigDir, cfg.Interface+".conf")
@@ -58,11 +65,11 @@ func (cfg *Config) IsUp() (up bool, err error) {
 // Retrieves current interface status information
 func (cfg *Config) ShowStatus() (status string, err error) {
 	cmd := exec.Command("wg", "show", cfg.Interface)
-	output, err := cmd.CombinedOutput()
+	out, err := cmd.CombinedOutput()
 	if err != nil {
-		err = fmt.Errorf("wg show failed: %s: %w", string(output), err)
+		err = fmt.Errorf("wg show failed: %s: %w", string(out), err)
 		return
 	}
-	status = string(output)
+	status = string(out)
 	return
 }

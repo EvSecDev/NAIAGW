@@ -3,8 +3,8 @@ package parsing
 import (
 	"encoding/base64"
 	"net"
+	"net/url"
 	"strconv"
-	"strings"
 )
 
 // Matches if input is base64 format
@@ -20,10 +20,11 @@ func IsBase64(input string) (matches bool) {
 
 // Checks if URL is https
 func IsHTTPSURL(input string) (matches bool) {
-	input = strings.ToLower(input)
-	if strings.HasPrefix(input, "https://") {
-		matches = true
+	u, err := url.Parse(input)
+	if err != nil || u.Scheme != "https" {
+		return
 	}
+	matches = true
 	return
 }
 

@@ -48,6 +48,7 @@ func GET(url string, dnsServer string) (responseBody []byte, err error) {
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
+		err = fmt.Errorf("unexpected status: %s", response.Status)
 		return
 	}
 

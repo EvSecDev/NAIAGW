@@ -16,7 +16,7 @@ type LocalSettings struct {
 type VPNSettings struct {
 	InternetDNSServer  string      `json:"internet_DNS_Server"`
 	PubIPQueryEndpoint string      `json:"publicIP_query_server"`
-	KeyPropgationTime  int         `json:"key_propagation_seconds"`
+	KeyPropagationTime  int         `json:"key_propagation_seconds"`
 	ConnectTestTimeout int         `json:"connection_test_timeout_seconds"`
 	ConfigDirectory    string      `json:"config_Dir"`
 	FirstHop           HopSettings `json:"1st_Hop"`

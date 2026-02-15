@@ -26,7 +26,7 @@ func (cfg *Config) CheckForEmpty() (err error) {
 		{"FirstHopRegionCacheFile", cfg.VPN.FirstHop.RegionCacheFile == ""},
 		{"SecondHopRegionCacheFile", cfg.VPN.SecondHop.RegionCacheFile == ""},
 		{"ConnectionTestTimeout", cfg.VPN.ConnectTestTimeout == 0},
-		{"KeyPropagationTime", cfg.VPN.KeyPropgationTime == 0},
+		{"KeyPropagationTime", cfg.VPN.KeyPropagationTime == 0},
 		{"PublicIPQueryEndpoint", cfg.VPN.PubIPQueryEndpoint == ""},
 	}
 

@@ -6,13 +6,11 @@ import (
 	"naiagw/internal/config"
 	"naiagw/internal/global"
 	"naiagw/internal/network"
-	"naiagw/internal/parsing"
 	"naiagw/internal/providers/onehop"
 	"naiagw/internal/providers/twohop"
+	"naiagw/internal/system"
 	"naiagw/internal/transport/wireguard"
 	"os"
-	"os/exec"
-	"strings"
 	"time"
 )
 
@@ -47,10 +45,12 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 		return
 	}
 	if interface1hopExists || interface2hopExists {
-		err = fmt.Errorf("vpn interfaces already exist: %v", err)
+		err = fmt.Errorf("vpn interfaces already exist")
 		cleanupRequired = true
 		return
 	}
+
+	sys := system.NewLinux(global.ResolvConf) // New interaction object for Linux OS
 
 	global.LogMsg("%s1st Hop: Gathering Server List\n", global.InfoPrefix)
 	regionData, err := onehop.RetrieveRegions(secrets.FirstHop.ServerListAPI, cfg.Local.DNSServer, cfg.VPN.FirstHop.RegionCacheFile)
@@ -86,71 +86,29 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	}
 
 	global.LogMsg("%sSetting new DNS server\n", global.InfoPrefix)
-	// Check if system resolver is local or internet server
-	localDNSSet, err := parsing.CheckStringPresenceInFile(cfg.Local.DNSServer, global.ResolvConf)
+	err = sys.SetDNS(cfg.Local.DNSServer, cfg.VPN.InternetDNSServer)
 	if err != nil {
-		err = fmt.Errorf("failed to check system resolver file: %w", err)
+		err = fmt.Errorf("failed to change system DNS server to internet one: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	// Only replace with vpn and write if Local DNS server is current resolver
-	if localDNSSet {
-		// Read in existing resolv.conf
-		var resolvConfBytes []byte
-		resolvConfBytes, err = os.ReadFile(global.ResolvConf)
-		if err != nil {
-			err = fmt.Errorf("failed to read resolv.conf file: %w", err)
-			cleanupRequired = true
-			return
-		}
-
-		// Replace system DNS server with local DNS nameserver
-		newResolvConf := strings.Replace(string(resolvConfBytes), cfg.Local.DNSServer, cfg.VPN.InternetDNSServer, -1)
-
-		// Open system dns server conf
-		var resolvConfFile *os.File
-		resolvConfFile, err = os.OpenFile(global.ResolvConf, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0644)
-		if err != nil {
-			err = fmt.Errorf("failed to open resolv.conf file: %w", err)
-			cleanupRequired = true
-			return
-		}
-
-		// Write to system dns server conf
-		_, err = resolvConfFile.WriteString(newResolvConf)
-		resolvConfFile.Close()
-		if err != nil {
-			err = fmt.Errorf("failed to change system DNS server to internet one: %w", err)
-			cleanupRequired = true
-			return
-		}
-	}
-
-	// Isolate endpoint address IP from port
-	firstHopEntranceIPPort := strings.Split(string(firstHopEntranceAddress), ":")
-	firstHopEntranceIP := firstHopEntranceIPPort[0] + "/32"
-
-	// Check for route presence
-	routeExists, err := network.CheckRoutePresence(firstHopEntranceIPPort[0])
+	firstHopEntranceIP, err := hop1Cfg.GetServerPublicIP()
 	if err != nil {
-		err = fmt.Errorf("failed to retrieve route table to check for static route: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	// Only add route to 1st hop entrance if not present
-	if !routeExists {
-		global.LogMsg("%s1st Hop: Adding Static Route\n", global.InfoPrefix)
-
-		// Ensures 1st hop tunnel doesn't get routed through 2nd hop tunnel
-		cmd := exec.Command("ip", "route", "add", firstHopEntranceIP, "via", cfg.Local.DefaultGW, "dev", cfg.Local.DefaultGWIntf)
-		_, err = cmd.CombinedOutput()
-		if err != nil {
-			err = fmt.Errorf("failed to add static route to 1st hop: %w", err)
-			cleanupRequired = true
-			return
-		}
+	global.LogMsg("%s1st Hop: Adding Static Route\n", global.InfoPrefix)
+	err = sys.AddRoute(system.RouteRule{
+		Destination: firstHopEntranceIP,
+		Gateway:     cfg.Local.DefaultGW,
+		Interface:   cfg.Local.DefaultGWIntf,
+	})
+	if err != nil {
+		err = fmt.Errorf("failed to add static route to 1st hop: %w", err)
+		cleanupRequired = true
+		return
 	}
 
 	global.LogMsg("%s1st Hop: Connecting...\n", global.InfoPrefix)
@@ -200,7 +158,7 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	}
 
 	global.LogMsg("%s2nd Hop: Creating VPN config file\n", global.InfoPrefix)
-	hop2Cfg := wireguard.New(cfg.VPN.FirstHop.Interface,
+	hop2Cfg := wireguard.New(cfg.VPN.SecondHop.Interface,
 		secrets.SecondHop.ID.PrivateKey,
 		secondHopTunnelIP,
 		cfg.VPN.SecondHop.MTU,
@@ -214,34 +172,25 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 		return
 	}
 
-	// Format client tunnel ip to be used with postrouting rule
-	secondHopTunnelAddr := strings.Split(secondHopTunnelIP, "/")
-	secondHopTunnelIP = secondHopTunnelAddr[0]
-
-	// Check for fw rule presence
-	ruleExists, err := network.CheckFirewallRulePresence(secondHopTunnelIP)
+	secondHopTunnelIP, err = hop2Cfg.GetLocalTunnelIP()
 	if err != nil {
-		err = fmt.Errorf("failed to retrieve firewall rules to check for postrouting rule: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	// Only add postrouting if not already present
-	if !ruleExists {
-		global.LogMsg("[*] Adding Firewall POSTROUTING Rule for 2nd hop interface\n")
-
-		// Add postrouting rule to snat traffic going out inner tunnel (2nd hop)
-		cmd := exec.Command("nft", "add", "rule", "inet", "nat", "postrouting", "oifname", cfg.VPN.SecondHop.Interface, "snat", "ip", "to", secondHopTunnelIP)
-		_, err = cmd.CombinedOutput()
-		if err != nil {
-			err = fmt.Errorf("failed to add postrouting rule for 2nd hop: %w", err)
-			cleanupRequired = true
-			return
-		}
+	global.LogMsg("[*] Adding Firewall POSTROUTING Rule for 2nd hop interface\n")
+	err = sys.AddSNAT(system.SNATRule{
+		OutInterface: cfg.VPN.SecondHop.Interface,
+		ToIP:         secondHopTunnelIP,
+	})
+	if err != nil {
+		err = fmt.Errorf("failed to add postrouting rule for 2nd hop: %w", err)
+		cleanupRequired = true
+		return
 	}
 
-	global.LogMsg("%sWaiting %d seconds for public Key to propagate to 2nd hop servers\n", global.InfoPrefix, cfg.VPN.KeyPropgationTime)
-	time.Sleep(time.Duration(cfg.VPN.KeyPropgationTime) * time.Second)
+	global.LogMsg("%sWaiting %d seconds for public Key to propagate to 2nd hop servers\n", global.InfoPrefix, cfg.VPN.KeyPropagationTime)
+	time.Sleep(time.Duration(cfg.VPN.KeyPropagationTime) * time.Second)
 
 	global.LogMsg("%s2nd Hop: Connecting...\n", global.InfoPrefix)
 	err = hop2Cfg.Up()
