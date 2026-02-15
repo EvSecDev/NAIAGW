@@ -12,6 +12,12 @@ For more information about this concept, please see `docs/Background.md`.
 
 This program is *currently* bespoke and will likely not work for you.
 
+## Usage
+
+This repository provides no compiled binary.
+
+If you wish to try it, clone the repository and run the build script (it is hardcoded for Linux/AMD64).
+
 ## Providers
 
-A provider is the term used to describe the remote servers (or hops) that this program sets up tunnels through.
+A provider is the term used to describe the remote servers (or nodes) that this program sets up tunnels through.

@@ -7,8 +7,8 @@ import (
 	"naiagw/internal/global"
 	"naiagw/internal/log"
 	"naiagw/internal/network"
-	"naiagw/internal/providers/onehop"
-	"naiagw/internal/providers/twohop"
+	"naiagw/internal/providers/blurredmark"
+	"naiagw/internal/providers/sharpsoul"
 	"naiagw/internal/system"
 	"naiagw/internal/transport/wireguard"
 	"os"
@@ -56,20 +56,20 @@ func StartAll(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, 
 	sys := system.NewLinux(logger, global.ResolvConf)
 
 	logger.Info(log.VerbosityStandard, "Gathering Server List")
-	regionData, err := onehop.RetrieveRegions(secrets.FirstHop.ServerListAPI, cfg.Local.DNSServer, cfg.VPN.FirstHop.RegionCacheFile)
+	regionData, err := sharpsoul.RetrieveRegions(secrets.FirstHop.ServerListAPI, cfg.Local.DNSServer, cfg.VPN.FirstHop.RegionCacheFile)
 	if err != nil {
 		return
 	}
 
 	logger.Info(log.VerbosityStandard, "Selecting region")
-	firstHopEntranceAddress, firstHopPubKey, err := onehop.SelectRegion(regionData, secrets.FirstHop.Region)
+	firstHopEntranceAddress, firstHopPubKey, err := sharpsoul.SelectRegion(regionData, secrets.FirstHop.Region)
 	if err != nil {
 		err = fmt.Errorf("failed to parse 1st node region data: %w", err)
 		return
 	}
 
 	// 1st node - Add public key to api and retrieve tunnels client IP - idk how to access their API
-	//firstHopTunnelIP, err := onehop.RetrieveClientTunnelIP(secrets.FirstHop.AddKeyAPI, secrets.FirstHop.ID.AccountID, secrets.FirstHop.ID.PublicKey)
+	//firstHopTunnelIP, err := sharpsoul.RetrieveClientTunnelIP(secrets.FirstHop.AddKeyAPI, secrets.FirstHop.ID.AccountID, secrets.FirstHop.ID.PublicKey)
 	// Use hardcoded tunnel IP from manual website key upload
 	firstHopTunnelIP := secrets.FirstHop.ID.TunnelIP
 
@@ -118,7 +118,7 @@ func StartAll(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, 
 		return
 	}
 
-	err = onehop.HealthCheck(logger, cfg.VPN)
+	err = sharpsoul.HealthCheck(logger, cfg.VPN)
 	if err != nil {
 		cleanupRequired = true
 		return
@@ -133,14 +133,14 @@ func StartAll(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, 
 	sys = system.NewLinux(logger, global.ResolvConf)
 
 	logger.Info(log.VerbosityStandard, "Gathering Server List")
-	regionData, err = twohop.RetrieveRegions(secrets.SecondHop.ServerListAPI, cfg.VPN.InternetDNSServer, cfg.VPN.SecondHop.RegionCacheFile)
+	regionData, err = blurredmark.RetrieveRegions(secrets.SecondHop.ServerListAPI, cfg.VPN.InternetDNSServer, cfg.VPN.SecondHop.RegionCacheFile)
 	if err != nil {
 		cleanupRequired = true
 		return
 	}
 
 	logger.Info(log.VerbosityStandard, "Selecting region")
-	secondHopEntranceAddress, secondHopPubKey, err := twohop.SelectRegion(regionData, secrets.SecondHop.Region)
+	secondHopEntranceAddress, secondHopPubKey, err := blurredmark.SelectRegion(regionData, secrets.SecondHop.Region)
 	if err != nil {
 		err = fmt.Errorf("failed to parse 2nd node region data: %w", err)
 		cleanupRequired = true
@@ -148,7 +148,7 @@ func StartAll(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, 
 	}
 
 	// 2nd node - Add public key to api and retrieve tunnels client IP
-	secondHopTunnelIP, err := twohop.RetrieveClientTunnelIP(secrets.SecondHop.AddKeyAPI,
+	secondHopTunnelIP, err := blurredmark.RetrieveClientTunnelIP(secrets.SecondHop.AddKeyAPI,
 		secrets.SecondHop.ID.AccountID,
 		secrets.SecondHop.ID.PublicKey,
 		cfg.VPN.InternetDNSServer)
@@ -200,7 +200,7 @@ func StartAll(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, 
 		return
 	}
 
-	err = twohop.HealthCheck(logger, cfg.VPN)
+	err = blurredmark.HealthCheck(logger, cfg.VPN)
 	if err != nil {
 		cleanupRequired = true
 		return

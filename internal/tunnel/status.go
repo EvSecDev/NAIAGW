@@ -12,24 +12,24 @@ import (
 
 // Prints current system network interface status and wireguard status
 func PrintStatus(VPNConf config.VPNSettings) (err error) {
-	interface1hopExists, err := network.CheckInterfacePresence(VPNConf.FirstHop.Interface)
+	interfaceNode1Exists, err := network.CheckInterfacePresence(VPNConf.FirstHop.Interface)
 	if err != nil {
-		err = fmt.Errorf("failed to check existing first hop network interfaces: %w", err)
+		err = fmt.Errorf("failed to check existing first node network interfaces: %w", err)
 		return
 	}
-	interface2hopExists, err := network.CheckInterfacePresence(VPNConf.SecondHop.Interface)
+	interfaceNode2Exists, err := network.CheckInterfacePresence(VPNConf.SecondHop.Interface)
 	if err != nil {
-		err = fmt.Errorf("failed to check existing second hop network interfaces: %w", err)
+		err = fmt.Errorf("failed to check existing second node network interfaces: %w", err)
 		return
 	}
 
-	if !interface1hopExists && !interface2hopExists {
+	if !interfaceNode1Exists && !interfaceNode2Exists {
 		fmt.Printf("%sNo VPN Interfaces are currently active\n", global.ErrPrefix)
 		return
 	}
 
 	// Print interface information
-	if interface1hopExists {
+	if interfaceNode1Exists {
 		// Network interface info
 		cmd := exec.Command("ip", "a", "show", VPNConf.FirstHop.Interface)
 
@@ -53,7 +53,7 @@ func PrintStatus(VPNConf config.VPNSettings) (err error) {
 		fmt.Printf("%s\n%s", string(interfaceInfo), string(wgInfo))
 	}
 	fmt.Println()
-	if interface2hopExists {
+	if interfaceNode2Exists {
 		// Network interface info
 		cmd := exec.Command("ip", "a", "show", VPNConf.SecondHop.Interface)
 

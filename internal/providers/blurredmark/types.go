@@ -1,4 +1,4 @@
-package twohop
+package blurredmark
 
 // Struct for 2nd hop region API
 type RegionsAPI struct {

@@ -1,6 +1,6 @@
 # Background
 
-This document describes the concepts, designs, reasons, and details behind multi-hop VPN tunnels.
+This document describes the concepts, designs, reasons, and details behind multi-hop (multi-node) VPN tunnels.
 
 ## Overview
 
@@ -10,7 +10,7 @@ When attempting to decouple a source identity from activity on a network, there 
 
 A chained VPN tunnel setup combines encrypted tunnels where the entrance and exit points of each tunnel ride directly over the untrusted network connection.
 
-Each exit point is on each hop's node where the next hops entrance point is.
+Each exit point is on each node where the next node's entrance point is.
 
 ### Nested VPN Tunnels (what NAIAGW does)
 

@@ -1,4 +1,4 @@
-package onehop
+package sharpsoul
 
 // Struct for 1st hop region API
 type RegionsAPI struct {

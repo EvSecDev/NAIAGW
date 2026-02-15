@@ -7,8 +7,8 @@ import (
 	"naiagw/internal/config"
 	"naiagw/internal/global"
 	"naiagw/internal/log"
-	"naiagw/internal/providers/onehop"
-	"naiagw/internal/providers/twohop"
+	"naiagw/internal/providers/blurredmark"
+	"naiagw/internal/providers/sharpsoul"
 	"naiagw/internal/setup"
 	"naiagw/internal/tunnel"
 	"os"
@@ -99,9 +99,9 @@ NAIAGW home page: <https://github.com/EvSecDev/NAIAGW>
 	} else if VPNAction == "disconnect" {
 		err = tunnel.CleanupTunnels(logger, *cfg, nil, true)
 	} else if showInRegions {
-		err = onehop.PrintCachedRegions(cfg.VPN.FirstHop.RegionCacheFile)
+		err = sharpsoul.PrintCachedRegions(cfg.VPN.FirstHop.RegionCacheFile)
 	} else if showOutRegions {
-		err = twohop.PrintCachedRegions(cfg.VPN.SecondHop.RegionCacheFile)
+		err = blurredmark.PrintCachedRegions(cfg.VPN.SecondHop.RegionCacheFile)
 	} else if showStatus {
 		err = tunnel.PrintStatus(cfg.VPN)
 	} else if showPublicIP {

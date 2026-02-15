@@ -13,7 +13,7 @@ Hop1EntranceIP="192.168.20.10"
 Hop1ClientPrivateKey=$(wg genkey)
 Hop1ClientPublicKey=$(wg pubkey <<<"$Hop1ClientPrivateKey")
 
-WGTun1Interface="hop1"
+WGTun1Interface="node1"
 WGTun1ClientIP="10.50.50.2"
 WGTun1MTU=$((LocalOutboundMTU - 80))
 
@@ -22,7 +22,7 @@ Hop2EntranceIP="192.168.20.20"
 Hop2ClientPrivateKey=$(wg genkey)
 Hop2ClientPublicKey=$(wg pubkey <<<"$Hop2ClientPrivateKey")
 
-WGTun2Interface="hop2"
+WGTun2Interface="node2"
 WGTun2ClientIP="10.60.60.2"
 WGTun2MTU=$((WGTun1MTU - 80))
 
@@ -39,7 +39,7 @@ PersistentKeepalive = 30
 AllowedIPs = 0.0.0.0/0
 EOF
 
-# Ensures 1st hop tunnel doesn't get routed through 2nd hop tunnel
+# Ensures 1st node tunnel doesn't get routed through 2nd node tunnel
 ip route add $Hop1EntranceIP via $LocalDefaultGatewayIP dev $LocalOutboundInterface
 
 wg-quick up $WGTun1Interface
@@ -57,7 +57,7 @@ PersistentKeepalive = 30
 AllowedIPs = 0.0.0.0/0
 EOF
 
-# Add postrouting rule to source-nat traffic going out inner tunnel (2nd hop tunnel)
+# Add postrouting rule to source-nat traffic going out inner tunnel (2nd node tunnel)
 nft add rule inet nat postrouting oifname $WGTun2Interface snat ip to $WGTun2ClientIP
 
 wg-quick up $WGTun2Interface

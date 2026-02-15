@@ -1,4 +1,4 @@
-package twohop
+package blurredmark
 
 import (
 	"encoding/json"
