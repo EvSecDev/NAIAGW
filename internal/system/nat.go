@@ -2,6 +2,7 @@ package system
 
 import (
 	"fmt"
+	"naiagw/internal/log"
 	"os/exec"
 	"strings"
 )
@@ -16,6 +17,10 @@ func (l *Linux) AddSNAT(rule SNATRule) (err error) {
 	if exists {
 		return
 	}
+
+	l.Logger.NewChild(log.NSfirewall).Info(log.VerbosityStandard,
+		"Adding source nat rule for interface %q (Applied source address %q)",
+		rule.OutInterface, rule.ToIP)
 
 	cmd := exec.Command(
 		"nft", "add", "rule", "inet", "nat", "postrouting",
@@ -82,6 +87,10 @@ func (l *Linux) DeleteSNAT(rule SNATRule) (err error) {
 		return
 	}
 
+	l.Logger.NewChild(log.NSfirewall).Info(log.VerbosityStandard,
+		"Removing source nat rule for interface %q (Applied source address %q)",
+		rule.OutInterface, rule.ToIP)
+
 	cmd := exec.Command(
 		"nft", "delete", "rule",
 		"inet", "nat", "postrouting",
@@ -98,6 +107,9 @@ func (l *Linux) DeleteSNAT(rule SNATRule) (err error) {
 
 // Initializes the Linux nftables NAT firewall
 func (l *Linux) InitNAT() (err error) {
+	l.Logger.NewChild(log.NSfirewall).Info(log.VerbosityStandard,
+		"Creating postrouting nat table and chain")
+
 	cmd := exec.Command("nft", "add", "table", "inet", "nat")
 	out, err := cmd.CombinedOutput()
 	if err != nil {

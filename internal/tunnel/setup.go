@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"naiagw/internal/config"
 	"naiagw/internal/global"
+	"naiagw/internal/log"
 	"naiagw/internal/network"
 	"naiagw/internal/providers/onehop"
 	"naiagw/internal/providers/twohop"
@@ -15,8 +16,8 @@ import (
 )
 
 // Starts all tunnels according to configuration
-func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
-	// TODO: Make this less... terrible
+func StartAll(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, err error) {
+	orchLogger := baseLogger.NewChild(log.NSorch)
 
 	// Read in secrets JSON config file
 	secretsConfig, err := os.ReadFile(cfg.SecretsPath)
@@ -34,58 +35,58 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	}
 
 	// Check if VPN interfaces already exists, if so bail
-	interface1hopExists, err := network.CheckInterfacePresence(cfg.VPN.FirstHop.Interface)
+	interface1nodeExists, err := network.CheckInterfacePresence(cfg.VPN.FirstHop.Interface)
 	if err != nil {
-		err = fmt.Errorf("failed to check existing first hop network interfaces: %w", err)
+		err = fmt.Errorf("failed to check existing first node network interfaces: %w", err)
 		return
 	}
-	interface2hopExists, err := network.CheckInterfacePresence(cfg.VPN.SecondHop.Interface)
+	interface2nodeExists, err := network.CheckInterfacePresence(cfg.VPN.SecondHop.Interface)
 	if err != nil {
-		err = fmt.Errorf("failed to check existing second hop network interfaces: %w", err)
+		err = fmt.Errorf("failed to check existing second node network interfaces: %w", err)
 		return
 	}
-	if interface1hopExists || interface2hopExists {
+	if interface1nodeExists || interface2nodeExists {
 		err = fmt.Errorf("vpn interfaces already exist")
 		cleanupRequired = true
 		return
 	}
 
-	sys := system.NewLinux(global.ResolvConf) // New interaction object for Linux OS
+	// Logger for this node
+	logger := orchLogger.NewChild("Node1")
+	sys := system.NewLinux(logger, global.ResolvConf)
 
-	global.LogMsg("%s1st Hop: Gathering Server List\n", global.InfoPrefix)
+	logger.Info(log.VerbosityStandard, "Gathering Server List")
 	regionData, err := onehop.RetrieveRegions(secrets.FirstHop.ServerListAPI, cfg.Local.DNSServer, cfg.VPN.FirstHop.RegionCacheFile)
 	if err != nil {
 		return
 	}
 
-	global.LogMsg("%s1st Hop: Extracting Desired Servers\n", global.InfoPrefix)
+	logger.Info(log.VerbosityStandard, "Selecting region")
 	firstHopEntranceAddress, firstHopPubKey, err := onehop.SelectRegion(regionData, secrets.FirstHop.Region)
 	if err != nil {
-		err = fmt.Errorf("failed to parse 1st hop region data: %w", err)
+		err = fmt.Errorf("failed to parse 1st node region data: %w", err)
 		return
 	}
 
-	// 1st hop - Add public key to api and retrieve tunnels client IP - idk how to access their API
+	// 1st node - Add public key to api and retrieve tunnels client IP - idk how to access their API
 	//firstHopTunnelIP, err := onehop.RetrieveClientTunnelIP(secrets.FirstHop.AddKeyAPI, secrets.FirstHop.ID.AccountID, secrets.FirstHop.ID.PublicKey)
 	// Use hardcoded tunnel IP from manual website key upload
 	firstHopTunnelIP := secrets.FirstHop.ID.TunnelIP
 
-	global.LogMsg("%s1st Hop: Creating VPN config file\n", global.InfoPrefix)
-	hop1Cfg := wireguard.New(cfg.VPN.FirstHop.Interface,
+	node1Cfg := wireguard.New(logger, cfg.VPN.FirstHop.Interface,
 		secrets.FirstHop.ID.PrivateKey,
 		firstHopTunnelIP,
 		cfg.VPN.FirstHop.MTU,
 		firstHopEntranceAddress,
 		firstHopPubKey,
 		cfg.VPN.FirstHop.KeepAlive, nil)
-	err = hop1Cfg.Configure()
+	err = node1Cfg.Configure()
 	if err != nil {
-		err = fmt.Errorf("failed to write 1st hop config: %w", err)
+		err = fmt.Errorf("failed to write 1st node config: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	global.LogMsg("%sSetting new DNS server\n", global.InfoPrefix)
 	err = sys.SetDNS(cfg.Local.DNSServer, cfg.VPN.InternetDNSServer)
 	if err != nil {
 		err = fmt.Errorf("failed to change system DNS server to internet one: %w", err)
@@ -93,123 +94,116 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 		return
 	}
 
-	firstHopEntranceIP, err := hop1Cfg.GetServerPublicIP()
+	firstHopEntranceIP, err := node1Cfg.GetServerPublicIP()
 	if err != nil {
 		cleanupRequired = true
 		return
 	}
 
-	global.LogMsg("%s1st Hop: Adding Static Route\n", global.InfoPrefix)
 	err = sys.AddRoute(system.RouteRule{
 		Destination: firstHopEntranceIP,
 		Gateway:     cfg.Local.DefaultGW,
 		Interface:   cfg.Local.DefaultGWIntf,
 	})
 	if err != nil {
-		err = fmt.Errorf("failed to add static route to 1st hop: %w", err)
+		err = fmt.Errorf("failed to add static route to 1st node: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	global.LogMsg("%s1st Hop: Connecting...\n", global.InfoPrefix)
-	err = hop1Cfg.Up()
+	err = node1Cfg.Up()
 	if err != nil {
-		err = fmt.Errorf("failed to start 1st hop tunnel: %w", err)
+		err = fmt.Errorf("failed to start 1st node tunnel: %w", err)
 		cleanupRequired = true
 		return
 	}
-	global.LogMsg("%s1st Hop: Interface is up\n", global.SucPrefix)
 
-	global.LogMsg("%s1st Hop: Sending data to ensure VPN handshake occurs\n", global.InfoPrefix)
-	err = onehop.HealthCheck(cfg.VPN)
+	err = onehop.HealthCheck(logger, cfg.VPN)
 	if err != nil {
 		cleanupRequired = true
+		return
 	}
-	global.LogMsg("%s1st Hop: Tunnel is Active\n", global.SucPrefix)
 
 	// ###########################################################################################################
 	// ===========================================================================================================
 	// ###########################################################################################################
 
-	global.LogMsg("%s2nd Hop: Gathering Server List\n", global.InfoPrefix)
+	// Logger for this node
+	logger = orchLogger.NewChild("Node2")
+	sys = system.NewLinux(logger, global.ResolvConf)
+
+	logger.Info(log.VerbosityStandard, "Gathering Server List")
 	regionData, err = twohop.RetrieveRegions(secrets.SecondHop.ServerListAPI, cfg.VPN.InternetDNSServer, cfg.VPN.SecondHop.RegionCacheFile)
 	if err != nil {
 		cleanupRequired = true
 		return
 	}
 
-	global.LogMsg("%s2nd Hop: Extracting Desired Servers\n", global.InfoPrefix)
+	logger.Info(log.VerbosityStandard, "Selecting region")
 	secondHopEntranceAddress, secondHopPubKey, err := twohop.SelectRegion(regionData, secrets.SecondHop.Region)
 	if err != nil {
-		err = fmt.Errorf("failed to parse 2nd hop region data: %w", err)
+		err = fmt.Errorf("failed to parse 2nd node region data: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	// 2nd hop - Add public key to api and retrieve tunnels client IP
+	// 2nd node - Add public key to api and retrieve tunnels client IP
 	secondHopTunnelIP, err := twohop.RetrieveClientTunnelIP(secrets.SecondHop.AddKeyAPI,
 		secrets.SecondHop.ID.AccountID,
 		secrets.SecondHop.ID.PublicKey,
 		cfg.VPN.InternetDNSServer)
 	if err != nil {
-		err = fmt.Errorf("failed to retrieve 2nd hop tunnel IP: %w", err)
+		err = fmt.Errorf("failed to retrieve 2nd node tunnel IP: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	global.LogMsg("%s2nd Hop: Creating VPN config file\n", global.InfoPrefix)
-	hop2Cfg := wireguard.New(cfg.VPN.SecondHop.Interface,
+	node2Cfg := wireguard.New(logger, cfg.VPN.SecondHop.Interface,
 		secrets.SecondHop.ID.PrivateKey,
 		secondHopTunnelIP,
 		cfg.VPN.SecondHop.MTU,
 		secondHopEntranceAddress,
 		secondHopPubKey,
 		cfg.VPN.SecondHop.KeepAlive, nil)
-	err = hop2Cfg.Configure()
+	err = node2Cfg.Configure()
 	if err != nil {
-		err = fmt.Errorf("failed to write 2nd hop config: %w", err)
+		err = fmt.Errorf("failed to write 2nd node config: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	secondHopTunnelIP, err = hop2Cfg.GetLocalTunnelIP()
+	secondHopTunnelIP, err = node2Cfg.GetLocalTunnelIP()
 	if err != nil {
 		cleanupRequired = true
 		return
 	}
 
-	global.LogMsg("[*] Adding Firewall POSTROUTING Rule for 2nd hop interface\n")
 	err = sys.AddSNAT(system.SNATRule{
 		OutInterface: cfg.VPN.SecondHop.Interface,
 		ToIP:         secondHopTunnelIP,
 	})
 	if err != nil {
-		err = fmt.Errorf("failed to add postrouting rule for 2nd hop: %w", err)
+		err = fmt.Errorf("failed to add postrouting rule for 2nd node: %w", err)
 		cleanupRequired = true
 		return
 	}
 
-	global.LogMsg("%sWaiting %d seconds for public Key to propagate to 2nd hop servers\n", global.InfoPrefix, cfg.VPN.KeyPropagationTime)
+	logger.Info(log.VerbosityStandard,
+		"Waiting %d seconds for public Key to propagate to 2nd node servers",
+		cfg.VPN.KeyPropagationTime)
 	time.Sleep(time.Duration(cfg.VPN.KeyPropagationTime) * time.Second)
 
-	global.LogMsg("%s2nd Hop: Connecting...\n", global.InfoPrefix)
-	err = hop2Cfg.Up()
+	err = node2Cfg.Up()
 	if err != nil {
-		err = fmt.Errorf("failed to start 2nd hop tunnel: %w", err)
-		fmt.Println()
+		err = fmt.Errorf("failed to start 2nd node tunnel: %w", err)
 		cleanupRequired = true
 		return
 	}
-	global.LogMsg("%s2nd Hop: Interface is up\n", global.SucPrefix)
 
-	global.LogMsg("%s2nd Hop: Sending data to ensure VPN handshake occurs\n", global.InfoPrefix)
-	err = twohop.HealthCheck(cfg.VPN)
+	err = twohop.HealthCheck(logger, cfg.VPN)
 	if err != nil {
-		fmt.Println()
 		cleanupRequired = true
 		return
 	}
-	global.LogMsg("%s2nd Hop: Tunnel is Active\n", global.SucPrefix)
-
 	return
 }

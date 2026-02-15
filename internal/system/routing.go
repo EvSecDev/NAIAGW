@@ -2,6 +2,7 @@ package system
 
 import (
 	"fmt"
+	"naiagw/internal/log"
 	"os/exec"
 	"strings"
 )
@@ -15,6 +16,10 @@ func (l *Linux) AddRoute(rule RouteRule) (err error) {
 	if exists {
 		return
 	}
+
+	l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
+		"Adding route to %q through %q out interface %q",
+		rule.Destination, rule.Gateway, rule.Interface)
 
 	cmd := exec.Command("ip", "route", "add",
 		rule.Destination,
@@ -52,6 +57,10 @@ func (l *Linux) DeleteRoute(rule RouteRule) (err error) {
 	if !exists {
 		return
 	}
+
+	l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
+		"Removing route to %q through %q out interface %q",
+		rule.Destination, rule.Gateway, rule.Interface)
 
 	cmd := exec.Command("ip", "route", "del",
 		rule.Destination,

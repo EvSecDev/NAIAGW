@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"naiagw/internal/log"
 	"naiagw/internal/network"
 	"naiagw/internal/parsing"
 	"net"
@@ -43,6 +44,8 @@ func (cfg *Config) Configure() (err error) {
 			return
 		}
 	}
+
+	cfg.Logger.Info(log.VerbosityStandard, "Writing configuration file at %q", confPath)
 
 	confFileContents := fmt.Sprintf(
 		`[Interface]

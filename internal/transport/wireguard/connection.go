@@ -2,6 +2,7 @@ package wireguard
 
 import (
 	"fmt"
+	"naiagw/internal/log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,12 +10,17 @@ import (
 
 // Activates wireguard interface
 func (cfg *Config) Up() (err error) {
+	cfg.Logger.Info(log.VerbosityStandard, "Activating interface %q", cfg.Interface)
+
 	cmd := exec.Command("wg-quick", "up", cfg.Interface)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		err = fmt.Errorf("wg up failed: %s: %w", string(out), err)
 		return
 	}
+
+	cfg.Logger.Success(log.VerbosityStandard, "Activated interface %q", cfg.Interface)
+
 	return
 }
 
@@ -25,6 +31,8 @@ func (cfg *Config) Down() (err error) {
 		return
 	}
 	if up {
+		cfg.Logger.Info(log.VerbosityStandard, "Deactivating interface %q", cfg.Interface)
+
 		cmd := exec.Command("wg-quick", "down", cfg.Interface)
 		var out []byte
 		out, err = cmd.CombinedOutput()
@@ -33,6 +41,7 @@ func (cfg *Config) Down() (err error) {
 			return
 		}
 	}
+	cfg.Logger.Success(log.VerbosityStandard, "Deactivated interface %q", cfg.Interface)
 
 	confPath := filepath.Join(DefaultConfigDir, cfg.Interface+".conf")
 	_, err = os.Stat(confPath)
@@ -40,6 +49,7 @@ func (cfg *Config) Down() (err error) {
 		return
 	}
 	if err == nil {
+		cfg.Logger.Info(log.VerbosityStandard, "Removing config %q", confPath)
 		err = os.Remove(confPath)
 		if err != nil {
 			return

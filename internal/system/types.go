@@ -1,11 +1,16 @@
 package system
 
+import "naiagw/internal/log"
+
 type Linux struct {
+	Logger          *log.Logger
 	DNSResolverFile string
 }
 
-func NewLinux(dnsResolverPath string) (new *Linux) {
+func NewLinux(baseLogger *log.Logger, dnsResolverPath string) (new *Linux) {
+	logger := baseLogger.NewChild(log.NSsys)
 	new = &Linux{
+		Logger:          logger,
 		DNSResolverFile: dnsResolverPath,
 	}
 	return

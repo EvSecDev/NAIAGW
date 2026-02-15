@@ -1,6 +1,9 @@
 package wireguard
 
+import "naiagw/internal/log"
+
 type Config struct {
+	Logger     *log.Logger
 	Interface  string
 	PrivateKey string
 	Address    string

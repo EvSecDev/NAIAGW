@@ -2,6 +2,7 @@ package system
 
 import (
 	"fmt"
+	"naiagw/internal/log"
 	"os"
 	"strings"
 )
@@ -42,6 +43,9 @@ func (l *Linux) SetDNS(old, new string) (err error) {
 			}
 
 			if ip == old {
+				l.Logger.NewChild(log.NSdns).Info(log.VerbosityStandard,
+					"Changing resolver from %q to %q", old, new)
+
 				// Replace only exact match
 				newLines = append(newLines, "nameserver "+new)
 				replaced = true

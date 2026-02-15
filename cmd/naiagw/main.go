@@ -3,8 +3,10 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"naiagw/internal/config"
 	"naiagw/internal/global"
+	"naiagw/internal/log"
 	"naiagw/internal/providers/onehop"
 	"naiagw/internal/providers/twohop"
 	"naiagw/internal/setup"
@@ -85,19 +87,17 @@ NAIAGW home page: <https://github.com/EvSecDev/NAIAGW>
 		os.Exit(1)
 	}
 
-	logConn := global.SetupLogMsg()
-	if logConn != nil {
-		defer logConn.Close()
-	}
+	logger := log.New([]io.WriteCloser{os.Stdout}, nil, log.VerbosityStandard)
+	defer logger.Close()
 
 	if VPNAction == "connect" {
 		var cleanupRequired bool
-		cleanupRequired, err = tunnel.StartAll(*cfg)
+		cleanupRequired, err = tunnel.StartAll(logger, *cfg)
 		if cleanupRequired {
-			err = tunnel.CleanupTunnels(*cfg, err, false)
+			err = tunnel.CleanupTunnels(logger, *cfg, err, false)
 		}
 	} else if VPNAction == "disconnect" {
-		err = tunnel.CleanupTunnels(*cfg, nil, true)
+		err = tunnel.CleanupTunnels(logger, *cfg, nil, true)
 	} else if showInRegions {
 		err = onehop.PrintCachedRegions(cfg.VPN.FirstHop.RegionCacheFile)
 	} else if showOutRegions {
