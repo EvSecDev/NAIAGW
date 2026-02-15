@@ -1,0 +1,187 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.7.17 Chrome/128.0.6613.36 Electron/32.0.1 Safari/537.36" version="24.7.17">
+  <diagram name="Page-1" id="iNiLI76-Z86VmeuZj5cs">
+    <mxGraphModel dx="1430" dy="823" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="dvW4Iaing--V2qBSyIKt-126" value="" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="822.5" y="320" width="136.5" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-124" value="" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="505" y="320" width="136.5" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-121" value="" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="60" y="320" width="263.5" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-4" value="Node 1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="541" y="320" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-5" value="Node 2" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="860.75" y="320" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-16" value="198.51.100.51" style="outlineConnect=0;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;shape=mxgraph.aws3.traditional_server;fillColor=#7D7C7C;gradientColor=none;" parent="1" vertex="1">
+          <mxGeometry x="1070.5" y="388" width="46.5" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-21" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;Note:&lt;/span&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Nodes having multiple addresses are the preferred network setup.&amp;nbsp;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Nodes can have a single address, but this degrades anonymity.&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="473.75" y="480" width="199" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-22" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;198.51.100.50&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="959" y="426.25" width="80" height="19.75" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-44" value="" style="shape=message;html=1;html=1;outlineConnect=0;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;strokeColor=#001DBC;fillColor=#0050ef;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="1128.5" y="363.75" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-45" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;Packet&lt;/span&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;From: 198.51.100.50&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="1095.75" y="329" width="105.5" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-46" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dvW4Iaing--V2qBSyIKt-16" target="dvW4Iaing--V2qBSyIKt-44" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="1211.5" y="575" as="sourcePoint" />
+            <mxPoint x="1605.5" y="700" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-48" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;Encrypted&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Tunnel&lt;/font&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+          <mxGeometry x="378.5" y="370" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-53" value="" style="shape=message;html=1;html=1;outlineConnect=0;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;strokeColor=#001DBC;fillColor=#0050ef;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="89" y="360" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-54" value="" style="endArrow=classic;html=1;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dvW4Iaing--V2qBSyIKt-53" target="dvW4Iaing--V2qBSyIKt-49" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="56.5" y="270" as="sourcePoint" />
+            <mxPoint x="91.5" y="270" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-55" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;198..51.100.41&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="743.5" y="429" width="81" height="17" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-56" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;198.51.100.40&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="641.5" y="427.5" width="80" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-57" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;198.51.100.31&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="423.5" y="429.5" width="85.5" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-58" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;198.51.100.30&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="323.5" y="429.5" width="78" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-61" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;Encrypted&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Tunnel&lt;/font&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+          <mxGeometry x="700" y="374" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-106" value="" style="group" parent="1" vertex="1" connectable="0">
+          <mxGeometry x="86" y="404.75" width="46" height="59.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-49" value="" style="whiteSpace=wrap;html=1;aspect=fixed;" parent="dvW4Iaing--V2qBSyIKt-106" vertex="1">
+          <mxGeometry x="8" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-50" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Router.svg;" parent="dvW4Iaing--V2qBSyIKt-106" vertex="1">
+          <mxGeometry x="13.5" y="5.5" width="19" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-99" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;Linux&lt;/span&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Netfilter&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="dvW4Iaing--V2qBSyIKt-106" vertex="1">
+          <mxGeometry y="29.5" width="46" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-107" value="" style="endArrow=classic;html=1;rounded=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;edgeStyle=orthogonalEdgeStyle;entryPerimeter=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" parent="1" source="dvW4Iaing--V2qBSyIKt-49" target="dvW4Iaing--V2qBSyIKt-105" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="141.5" y="470" as="sourcePoint" />
+            <mxPoint x="48.24000000000001" y="534" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-82" value="" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="303.5" y="410" width="250" height="19.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-93" value="" style="group" parent="1" vertex="1" connectable="0">
+          <mxGeometry x="260" y="404.75" width="60" height="60.25" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-103" value="" style="group" parent="dvW4Iaing--V2qBSyIKt-93" vertex="1" connectable="0">
+          <mxGeometry x="-107.5" width="60" height="60.25" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-104" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;Wireguard&lt;/font&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Client&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="dvW4Iaing--V2qBSyIKt-103" vertex="1">
+          <mxGeometry y="30.25" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-105" value="" style="html=1;shape=mxgraph.sysml.port;sysMLPortType=doubleH;" parent="dvW4Iaing--V2qBSyIKt-103" vertex="1">
+          <mxGeometry x="16" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-90" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;Wireguard&lt;/font&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Client&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="dvW4Iaing--V2qBSyIKt-93" vertex="1">
+          <mxGeometry y="30.25" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-91" value="" style="html=1;shape=mxgraph.sysml.port;sysMLPortType=doubleH;" parent="dvW4Iaing--V2qBSyIKt-93" vertex="1">
+          <mxGeometry x="16" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-108" value="" style="shape=link;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;width=9.666666666666668;" parent="dvW4Iaing--V2qBSyIKt-93" source="dvW4Iaing--V2qBSyIKt-105" target="dvW4Iaing--V2qBSyIKt-91" edge="1">
+          <mxGeometry width="100" relative="1" as="geometry">
+            <mxPoint x="73.5" y="-44.75" as="sourcePoint" />
+            <mxPoint x="173.5" y="-44.75" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-109" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;Encrypted&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Tunnel&lt;/font&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+          <mxGeometry x="202.5" y="374" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-114" value="" style="group" parent="1" vertex="1" connectable="0">
+          <mxGeometry x="901.5" y="405" width="46" height="59.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-115" value="" style="whiteSpace=wrap;html=1;aspect=fixed;" parent="dvW4Iaing--V2qBSyIKt-114" vertex="1">
+          <mxGeometry x="8" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-116" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Router.svg;" parent="dvW4Iaing--V2qBSyIKt-114" vertex="1">
+          <mxGeometry x="13.5" y="5.5" width="19" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-117" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;Linux&lt;/span&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Netfilter&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="dvW4Iaing--V2qBSyIKt-114" vertex="1">
+          <mxGeometry y="29.5" width="46" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-119" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;edgeStyle=orthogonalEdgeStyle;" parent="1" source="dvW4Iaing--V2qBSyIKt-88" target="dvW4Iaing--V2qBSyIKt-115" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="938.5" y="416" as="sourcePoint" />
+            <mxPoint x="992.5" y="386" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-120" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;Packet&lt;/span&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;To: 198.51.100.51&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="64" y="329" width="91" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-122" value="Local Machine" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="253.5" y="329" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-123" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;Note:&lt;/span&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Linux netfilter location in diagram does not reflect actual local packet routing path.&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="60" y="480" width="199" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-127" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;edgeStyle=orthogonalEdgeStyle;entryPerimeter=0;" parent="1" source="dvW4Iaing--V2qBSyIKt-115" target="dvW4Iaing--V2qBSyIKt-16" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="1062.5" y="550" as="sourcePoint" />
+            <mxPoint x="1116.5" y="520" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="N6uNZsVCmV_r2lzFUWYh-1" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="415" width="310" height="9.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-95" value="" style="group" parent="1" vertex="1" connectable="0">
+          <mxGeometry x="833.5" y="404.75" width="60" height="60.25" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-86" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;Wireguard&lt;/font&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Server&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="dvW4Iaing--V2qBSyIKt-95" vertex="1">
+          <mxGeometry y="30.25" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-88" value="" style="html=1;shape=mxgraph.sysml.port;sysMLPortType=doubleH;" parent="dvW4Iaing--V2qBSyIKt-95" vertex="1">
+          <mxGeometry x="15" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-110" value="" style="group" parent="1" vertex="1" connectable="0">
+          <mxGeometry x="581.5" y="404" width="46" height="59.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-111" value="" style="whiteSpace=wrap;html=1;aspect=fixed;" parent="dvW4Iaing--V2qBSyIKt-110" vertex="1">
+          <mxGeometry x="8" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-112" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Router.svg;" parent="dvW4Iaing--V2qBSyIKt-110" vertex="1">
+          <mxGeometry x="13.5" y="5.5" width="19" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-113" value="&lt;span style=&quot;font-size: 10px;&quot;&gt;Linux&lt;/span&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Netfilter&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="dvW4Iaing--V2qBSyIKt-110" vertex="1">
+          <mxGeometry y="29.5" width="46" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-94" value="" style="group" parent="1" vertex="1" connectable="0">
+          <mxGeometry x="514.5" y="404.75" width="60" height="60.25" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-85" value="" style="html=1;shape=mxgraph.sysml.port;sysMLPortType=doubleH;" parent="dvW4Iaing--V2qBSyIKt-94" vertex="1">
+          <mxGeometry x="15" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dvW4Iaing--V2qBSyIKt-84" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;Wireguard&lt;/font&gt;&lt;div&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Server&lt;/span&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" parent="dvW4Iaing--V2qBSyIKt-94" vertex="1">
+          <mxGeometry y="30.25" width="60" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
