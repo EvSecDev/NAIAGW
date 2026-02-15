@@ -6,10 +6,9 @@ import (
 	"naiagw/internal/global"
 	"naiagw/internal/network"
 	"naiagw/internal/parsing"
-	"net"
+	"naiagw/internal/transport/wireguard"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 )
 
@@ -19,6 +18,10 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 	if err == nil && !cleanShutdownRequested {
 		return
 	}
+
+	// Transport Handler Temp Obj - Shutdown only needs interface name
+	hop1Cfg := wireguard.New(config.VPN.FirstHop.Interface, "", "", 1500, "", "", 0, nil)
+	hop2Cfg := wireguard.New(config.VPN.SecondHop.Interface, "", "", 1500, "", "", 0, nil)
 
 	if cleanShutdownRequested {
 		// Regular non-error shutdown message
@@ -33,17 +36,6 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 
 	// Array for all errors while cleaning up
 	var cleanupErrors string
-
-	// Retrieve endpoint address for 1st hop
-	cmd := exec.Command("wg", "show", config.VPN.FirstHop.Interface, "endpoints")
-	firstHopEndpointInfo, err := cmd.CombinedOutput()
-	if err != nil {
-		// Only log error if the interface exists
-		if strings.Contains(strings.ToLower(err.Error()), "no such device") {
-			err = fmt.Errorf("failed to determine 1st hop endpoint address: %w", err)
-			cleanupErrors += err.Error()
-		}
-	}
 
 	// Check what dns resolver is currently set
 	vpnDNSSet, err := parsing.CheckStringPresenceInFile(config.VPN.InternetDNSServer, global.ResolvConf)
@@ -84,37 +76,18 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 	}
 
 	// Get list of fw rules
-	cmd = exec.Command("nft", "-a", "list", "ruleset")
+	cmd := exec.Command("nft", "-a", "list", "ruleset")
 	firewallRules, err := cmd.CombinedOutput()
 	if err != nil {
 		err = fmt.Errorf("failed to retrieve firewall rules to check for postrouting rule: %w", err)
 		cleanupErrors += err.Error()
 	}
 
-	// Get client address for 2nd hop tunnel
-	interfaces, err := net.Interfaces()
-	if err != nil {
-		err = fmt.Errorf("failed to get network interfaces to remove nat rules: %w", err)
-		cleanupErrors += err.Error()
-	}
-
 	// Find 2nd hop vpn interface
-	var secondHopTunnelIP string
-	for _, iface := range interfaces {
-		if iface.Name == config.VPN.SecondHop.Interface {
-			// Get the addresses associated with interface
-			addrs, err := iface.Addrs()
-			if err != nil {
-				err = fmt.Errorf("failed to get vpn interface addresses to remove nat rules: %w", err)
-				cleanupErrors += err.Error()
-			}
-
-			// Should only be one IP, get the first in the list
-			if len(addrs) > 0 {
-				// Save IP for use in removing nat rule
-				secondHopTunnelIP = addrs[0].String()
-			}
-		}
+	secondHopTunnelIP, err := hop2Cfg.GetLocalTunnelIP()
+	if err != nil {
+		err = fmt.Errorf("failed to get vpn interface addresses to remove nat rules: %w", err)
+		cleanupErrors += err.Error()
 	}
 
 	// Remove 2nd hop postrouting rule if it exists
@@ -155,39 +128,25 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 	}
 
 	// Shutdown second vpn interface if it exists
-	secondHopInterfaceExists, err := network.CheckInterfacePresence(config.VPN.SecondHop.Interface)
+	secondHopInterfaceExists, err := hop2Cfg.IsUp()
 	if err != nil {
 		err = fmt.Errorf("failed to determine second hop interface presence: %w", err)
 		cleanupErrors += err.Error()
 	} else if secondHopInterfaceExists {
 		global.LogMsg("Shutting down second hop interface\n")
 
-		cmd = exec.Command("wg-quick", "down", config.VPN.SecondHop.Interface)
-		_, err = cmd.CombinedOutput()
+		err = hop2Cfg.Down()
 		if err != nil {
 			err = fmt.Errorf("failed to shutdown interface: %w", err)
 			cleanupErrors += err.Error()
 		}
 	}
 
-	// Isolate endpoint address IP from port
-	endpointInfoStr := strings.TrimSpace(string(firstHopEndpointInfo))
-	fields := strings.Fields(endpointInfoStr)
-	if len(fields) < 2 {
-		err = fmt.Errorf("unexpected wg endpoint output: %q", endpointInfoStr)
+	firstHopEntranceIP, err := hop1Cfg.GetServerPublicIP()
+	if err != nil {
+		err = fmt.Errorf("failed to determine 1st hop endpoint address: %w", err)
 		cleanupErrors += err.Error()
-		return
 	}
-
-	// Second field is "<IP>:<port>"
-	ipPort := fields[1]
-	ipPortParts := strings.Split(ipPort, ":")
-	if len(ipPortParts) != 2 {
-		err = fmt.Errorf("unexpected endpoint format: %q", ipPort)
-		cleanupErrors += err.Error()
-		return
-	}
-	firstHopEntranceIP := ipPortParts[0]
 
 	// Check for route presence
 	routeExists, err := network.CheckRoutePresence(firstHopEntranceIP)
@@ -210,43 +169,16 @@ func CleanupTunnels(config config.Config, err error, cleanShutdownRequested bool
 	}
 
 	// Shutdown first vpn interface if it exists
-	firstHopInterfaceExists, err := network.CheckInterfacePresence(config.VPN.FirstHop.Interface)
+	firstHopInterfaceExists, err := hop1Cfg.IsUp()
 	if err != nil {
 		err = fmt.Errorf("failed to determine first hop interface presence: %w", err)
 		cleanupErrors += err.Error()
 	} else if firstHopInterfaceExists {
 		global.LogMsg("Shutting down first hop interface\n")
 
-		cmd = exec.Command("wg-quick", "down", config.VPN.FirstHop.Interface)
-		_, err = cmd.CombinedOutput()
+		err = hop1Cfg.Down()
 		if err != nil {
 			err = fmt.Errorf("failed to shutdown interface: %w", err)
-			cleanupErrors += err.Error()
-		}
-	}
-
-	// Remove first hop config
-	FirstHopConfPath := filepath.Join(config.VPN.ConfigDirectory, config.VPN.FirstHop.Interface+".conf")
-	_, err = os.Stat(FirstHopConfPath)
-	if os.IsExist(err) {
-		global.LogMsg("Removing first hop config file")
-
-		err = os.Remove(FirstHopConfPath)
-		if err != nil {
-			err = fmt.Errorf("failed to remove 1st hop config: %w", err)
-			cleanupErrors += err.Error()
-		}
-	}
-
-	// Remove second hop config
-	SecondHopConfPath := filepath.Join(config.VPN.ConfigDirectory, config.VPN.SecondHop.Interface+".conf")
-	_, err = os.Stat(SecondHopConfPath)
-	if os.IsExist(err) {
-		global.LogMsg("Removing second hop config file")
-
-		err = os.Remove(SecondHopConfPath)
-		if err != nil {
-			err = fmt.Errorf("failed to remove 2nd hop config: %w", err)
 			cleanupErrors += err.Error()
 		}
 	}

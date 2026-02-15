@@ -9,6 +9,7 @@ import (
 	"naiagw/internal/parsing"
 	"naiagw/internal/providers/onehop"
 	"naiagw/internal/providers/twohop"
+	"naiagw/internal/transport/wireguard"
 	"os"
 	"os/exec"
 	"strings"
@@ -70,14 +71,14 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	firstHopTunnelIP := secrets.FirstHop.ID.TunnelIP
 
 	global.LogMsg("%s1st Hop: Creating VPN config file\n", global.InfoPrefix)
-	err = config.Write(cfg.VPN.ConfigDirectory,
-		cfg.VPN.FirstHop.Interface,
-		firstHopTunnelIP,
+	hop1Cfg := wireguard.New(cfg.VPN.FirstHop.Interface,
 		secrets.FirstHop.ID.PrivateKey,
+		firstHopTunnelIP,
 		cfg.VPN.FirstHop.MTU,
 		firstHopEntranceAddress,
 		firstHopPubKey,
-		cfg.VPN.FirstHop.KeepAlive)
+		cfg.VPN.FirstHop.KeepAlive, nil)
+	err = hop1Cfg.Configure()
 	if err != nil {
 		err = fmt.Errorf("failed to write 1st hop config: %w", err)
 		cleanupRequired = true
@@ -153,8 +154,7 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	}
 
 	global.LogMsg("%s1st Hop: Connecting...\n", global.InfoPrefix)
-	cmd := exec.Command("wg-quick", "up", cfg.VPN.FirstHop.Interface)
-	_, err = cmd.CombinedOutput()
+	err = hop1Cfg.Up()
 	if err != nil {
 		err = fmt.Errorf("failed to start 1st hop tunnel: %w", err)
 		cleanupRequired = true
@@ -163,7 +163,7 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	global.LogMsg("%s1st Hop: Interface is up\n", global.SucPrefix)
 
 	global.LogMsg("%s1st Hop: Sending data to ensure VPN handshake occurs\n", global.InfoPrefix)
-	err = onehop.VerifyActive(cfg.VPN)
+	err = onehop.HealthCheck(cfg.VPN)
 	if err != nil {
 		cleanupRequired = true
 	}
@@ -200,14 +200,14 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	}
 
 	global.LogMsg("%s2nd Hop: Creating VPN config file\n", global.InfoPrefix)
-	err = config.Write(cfg.VPN.ConfigDirectory,
-		cfg.VPN.SecondHop.Interface,
-		secondHopTunnelIP,
+	hop2Cfg := wireguard.New(cfg.VPN.FirstHop.Interface,
 		secrets.SecondHop.ID.PrivateKey,
+		secondHopTunnelIP,
 		cfg.VPN.SecondHop.MTU,
 		secondHopEntranceAddress,
 		secondHopPubKey,
-		cfg.VPN.SecondHop.KeepAlive)
+		cfg.VPN.SecondHop.KeepAlive, nil)
+	err = hop2Cfg.Configure()
 	if err != nil {
 		err = fmt.Errorf("failed to write 2nd hop config: %w", err)
 		cleanupRequired = true
@@ -231,7 +231,7 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 		global.LogMsg("[*] Adding Firewall POSTROUTING Rule for 2nd hop interface\n")
 
 		// Add postrouting rule to snat traffic going out inner tunnel (2nd hop)
-		cmd = exec.Command("nft", "add", "rule", "inet", "nat", "postrouting", "oifname", cfg.VPN.SecondHop.Interface, "snat", "ip", "to", secondHopTunnelIP)
+		cmd := exec.Command("nft", "add", "rule", "inet", "nat", "postrouting", "oifname", cfg.VPN.SecondHop.Interface, "snat", "ip", "to", secondHopTunnelIP)
 		_, err = cmd.CombinedOutput()
 		if err != nil {
 			err = fmt.Errorf("failed to add postrouting rule for 2nd hop: %w", err)
@@ -244,8 +244,7 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	time.Sleep(time.Duration(cfg.VPN.KeyPropgationTime) * time.Second)
 
 	global.LogMsg("%s2nd Hop: Connecting...\n", global.InfoPrefix)
-	cmd = exec.Command("wg-quick", "up", cfg.VPN.SecondHop.Interface)
-	_, err = cmd.CombinedOutput()
+	err = hop2Cfg.Up()
 	if err != nil {
 		err = fmt.Errorf("failed to start 2nd hop tunnel: %w", err)
 		fmt.Println()
@@ -255,7 +254,7 @@ func StartAll(cfg config.Config) (cleanupRequired bool, err error) {
 	global.LogMsg("%s2nd Hop: Interface is up\n", global.SucPrefix)
 
 	global.LogMsg("%s2nd Hop: Sending data to ensure VPN handshake occurs\n", global.InfoPrefix)
-	err = twohop.VerifyActive(cfg.VPN)
+	err = twohop.HealthCheck(cfg.VPN)
 	if err != nil {
 		fmt.Println()
 		cleanupRequired = true
