@@ -51,7 +51,7 @@ func PrintDetails() (err error) {
 	fmt.Println("  Example Configuration:")
 	extConf := Definition{
 		ServerListAPI:      "https://api.example.com/relays/",
-		AddKeyAPI:          "https://api.examepl.com/wg/",
+		AddKeyAPI:          "https://api.example.com/wg/",
 		KeyPropagationTime: 60,
 		RegionCacheFile:    "/var/cache/.bm-cache-regions.json",
 		Checks: HealthCheck{
