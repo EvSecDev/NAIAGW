@@ -12,9 +12,10 @@ import (
 
 // Register this specific transport by name (referenced in main config)
 func init() {
-	registry.RegisterTransport("wireguard", func(logger *log.Logger, configPath string) (transport global.Transport, err error) {
+	registry.RegisterTransport(Name, func(logger *log.Logger, configPath string) (transport global.Transport, err error) {
 		return New(logger, configPath)
 	})
+	registry.RegisterTransportDetails(Name, PrintDetails)
 }
 
 // Creates new wireguard VPN transport handler.

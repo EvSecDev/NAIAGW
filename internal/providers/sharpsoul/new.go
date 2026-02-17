@@ -15,6 +15,7 @@ func init() {
 	registry.RegisterProvider(strings.ToLower(Name), func(logger *log.Logger, configPath string) (provider global.Provider, err error) {
 		return New(logger, configPath)
 	})
+	registry.RegisterProviderDetails(Name, PrintDetails)
 }
 
 // Creates new provider from given config file

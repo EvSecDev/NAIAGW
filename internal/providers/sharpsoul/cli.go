@@ -1,6 +1,7 @@
 package sharpsoul
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -39,5 +40,42 @@ Options:
 	if err != nil {
 		return
 	}
+	return
+}
+
+// Displaying info and config templates via cli
+func PrintDetails() (err error) {
+	supportedTransports := []string{"Wireguard"} // Only supported for now
+	fmt.Printf("Provider Name: %q\n", Name)
+	fmt.Printf("  Supported Transports: %q\n", supportedTransports)
+	fmt.Println("  Example Configuration:")
+	extConf := Definition{
+		ServerListAPI:      "https://api.example.com/servers.json",
+		AddKeyAPI:          "https://api.examepl.com/session",
+		KeyPropagationTime: 2,
+		RegionCacheFile:    "/var/cache/.ss-cache-regions.json",
+		Checks: HealthCheck{
+			Address: "1.1.1.1",
+			Port:    "853",
+			Timeout: 60,
+		},
+		Region: Region{
+			InCountries:  []string{"United States"},
+			InCities:     []string{},
+			OutCountries: []string{"United States"},
+			OutCities:    []string{},
+		},
+		Secrets: IdentitySecrets{
+			AccountID: "xxxxxxx",
+			TunnelIP:  "172.29.45.4/32",
+		},
+	}
+
+	exampleConf, err := json.MarshalIndent(extConf, "", "  ")
+	if err != nil {
+		return
+	}
+
+	fmt.Printf("%s\n", exampleConf)
 	return
 }

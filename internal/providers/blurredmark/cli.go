@@ -1,6 +1,7 @@
 package blurredmark
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -39,5 +40,41 @@ Options:
 	if err != nil {
 		return
 	}
+	return
+}
+
+// Displaying info and config templates via cli
+func PrintDetails() (err error) {
+	supportedTransports := []string{"Wireguard"} // Only supported for now
+	fmt.Printf("Provider Name: %q\n", Name)
+	fmt.Printf("  Supported Transports: %q\n", supportedTransports)
+	fmt.Println("  Example Configuration:")
+	extConf := Definition{
+		ServerListAPI:      "https://api.example.com/relays/",
+		AddKeyAPI:          "https://api.examepl.com/wg/",
+		KeyPropagationTime: 60,
+		RegionCacheFile:    "/var/cache/.bm-cache-regions.json",
+		Checks: HealthCheck{
+			Address: "1.1.1.1",
+			Port:    "853",
+			Timeout: 60,
+		},
+		Region: Region{
+			InCountries:  []string{"USA"},
+			InCities:     []string{},
+			OutCountries: []string{"USA"},
+			OutCities:    []string{},
+		},
+		Secrets: IdentitySecrets{
+			AccountID: "xxxxxxx",
+		},
+	}
+
+	exampleConf, err := json.MarshalIndent(extConf, "", "  ")
+	if err != nil {
+		return
+	}
+
+	fmt.Printf("%s\n", exampleConf)
 	return
 }

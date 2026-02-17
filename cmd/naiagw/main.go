@@ -8,6 +8,7 @@ import (
 	"naiagw/internal/global"
 	"naiagw/internal/log"
 	"naiagw/internal/providers"
+	"naiagw/internal/registry"
 	"naiagw/internal/setup"
 	"naiagw/internal/tunnel"
 	"os"
@@ -24,6 +25,8 @@ func main() {
 	var VPNAction string
 	var showStatus bool
 	var showPublicIP bool
+	var showProviders bool
+	var showTransports bool
 	var dataUsageRequest string
 	var versionFlagExists bool
 	var versionNumberFlagExists bool
@@ -40,6 +43,8 @@ Options:
   -s, --status                          Show current status of VPN tunnels
   -p, --show-public-ip                  Show public IP of current exit node
   -d, --data-usage <h|b>                Show total data usage for tunnels using vnstat ('h' for human readable format, 'b' for byte format)
+  -P, --show-providers                  Lists available providers and their configurations
+  -T, --show-transports                 Lists available transports and their configurations
   -h, --help                            Show this help menu
   -V, --version                         Show version and packages
       --versionid                       Show only version number
@@ -57,6 +62,10 @@ NAIAGW home page: <https://github.com/EvSecDev/NAIAGW>
 	flag.BoolVar(&showPublicIP, "show-public-ip", false, "")
 	flag.StringVar(&dataUsageRequest, "d", "", "")
 	flag.StringVar(&dataUsageRequest, "data-usage", "", "")
+	flag.BoolVar(&showProviders, "P", false, "")
+	flag.BoolVar(&showProviders, "show-providers", false, "")
+	flag.BoolVar(&showTransports, "T", false, "")
+	flag.BoolVar(&showTransports, "show-transports", false, "")
 	flag.BoolVar(&versionFlagExists, "V", false, "")
 	flag.BoolVar(&versionFlagExists, "version", false, "")
 	flag.BoolVar(&versionNumberFlagExists, "versionid", false, "")
@@ -104,6 +113,10 @@ NAIAGW home page: <https://github.com/EvSecDev/NAIAGW>
 		err = tunnel.PrintDataUsage(logger, cfg.VPN, false)
 	} else if dataUsageRequest == "b" {
 		err = tunnel.PrintDataUsage(logger, cfg.VPN, true)
+	} else if showProviders {
+		err = registry.PrintProviders()
+	} else if showTransports {
+		err = registry.PrintTransports()
 	} else {
 		err = fmt.Errorf("no arguments or valid combination of arguments supplied. Use -h or --help to guide your way")
 	}
