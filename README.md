@@ -1,5 +1,7 @@
 # Non-Attributable Internet Access Gateway (NAIAGW)
 
+Pronounced `nigh ah gateway` (`/naɪ.ə ˈɡeɪt.weɪ/`)
+
 ## Overview
 
 This program is a CLI utility designed to manage two nested VPN tunnels to decouple identity from destination.
