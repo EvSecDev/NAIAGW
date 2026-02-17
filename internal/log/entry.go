@@ -58,7 +58,7 @@ func (logger *Logger) Write(eventVerbosity Verbosity, eventSeverity Severity, me
 		tagPrefix = "[" + strings.Join(currentTags, "/") + "] "
 	}
 
-	log := fmt.Sprintf("%s %s%s%s",
+	log := fmt.Sprintf("[%s] %s%s%s",
 		padTimestamp(recordTime),
 		tagPrefix,
 		prefix,

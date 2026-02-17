@@ -1,22 +1,37 @@
 package blurredmark
 
-// Struct for 2nd hop region API
-type RegionsAPI struct {
-	Countries []struct {
-		Name   string `json:"name,omitempty"`
-		Code   string `json:"code,omitempty"`
-		Cities []struct {
-			Name      string  `json:"name,omitempty"`
-			Code      string  `json:"code,omitempty"`
-			Latitude  float64 `json:"latitude,omitempty"`
-			Longitude float64 `json:"longitude,omitempty"`
-			Relays    []struct {
-				Hostname     string `json:"hostname,omitempty"`
-				Ipv4AddrIn   string `json:"ipv4_addr_in,omitempty"`
-				Ipv6AddrIn   string `json:"ipv6_addr_in,omitempty"`
-				PublicKey    string `json:"public_key,omitempty"`
-				MultihopPort int    `json:"multihop_port,omitempty"`
-			} `json:"relays,omitempty"`
-		} `json:"cities,omitempty"`
-	} `json:"countries,omitempty"`
+import "naiagw/internal/log"
+
+// Internal configuration
+type Config struct {
+	Logger         *log.Logger
+	ExternalConfig Definition
+}
+
+// External (supplied) configuration
+type Definition struct {
+	ServerListAPI      string          `json:"server_list_api"`
+	AddKeyAPI          string          `json:"add_key_api"`
+	KeyPropagationTime int             `json:"key_propagation_seconds"`
+	Checks             HealthCheck     `json:"health_check"`
+	Region             Region          `json:"region_choices"`
+	RegionCacheFile    string          `json:"region_cache_file"`
+	Secrets            IdentitySecrets `json:"secrets"`
+}
+
+type HealthCheck struct {
+	Address string `json:"address"`
+	Port    string `json:"tcp_port"`
+	Timeout int    `json:"timeout_seconds"`
+}
+
+type Region struct {
+	InCountries  []string `json:"in_countries"`
+	InCities     []string `json:"in_cities"`
+	OutCountries []string `json:"out_countries"`
+	OutCities    []string `json:"out_cities"`
+}
+
+type IdentitySecrets struct {
+	AccountID string `json:"account_id"`
 }

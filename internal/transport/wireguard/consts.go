@@ -1,6 +1,7 @@
 package wireguard
 
 const (
-	DefaultConfigDir    string = "/etc/wireguard"
+	KeyLength           int    = 44
+	DefaultAllowedIPs   string = "0.0.0.0/0"
 	ConfigFileExtension string = ".conf"
 )

@@ -4,30 +4,36 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"naiagw/internal/global"
 	"naiagw/internal/log"
 	"naiagw/internal/network"
-	"naiagw/internal/parsing"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
-// Writes/Overwrites Wireguard configuration file with specified parameters.
-func (cfg *Config) Configure() (err error) {
+// Writes/Overwrites Wireguard configuration file with specified peer parameters.
+func (transport *Config) Configure(tunnel global.TunnelInfo) (err error) {
 	// Config name based on interface name
-	confPath := filepath.Join(DefaultConfigDir, cfg.Interface+ConfigFileExtension)
+	confPath := filepath.Join(transport.ExternalConfig.ConfigDirectory,
+		transport.ExternalConfig.InterfaceName+ConfigFileExtension)
 
-	if !parsing.IsBase64(cfg.PrivateKey) {
-		err = fmt.Errorf("supplied private key is not valid")
-		return
-	}
-	if cfg.MTU == 0 {
-		cfg.MTU, err = network.FindMTU(cfg.Peer.Endpoint)
+	if transport.ExternalConfig.MTU == 0 {
+		transport.ExternalConfig.MTU, err = network.FindMTU(transport.Peer.Endpoint)
 		if err != nil {
+			err = fmt.Errorf("MTU was zero, and attempt to find MTU failed: %w", err)
 			return
 		}
 	}
+
+	// Wireguard requires cidr for local address
+	transport.Address = tunnel.LocalIP.String() + tunnel.LocalIPCIDR
+
+	// Always in format of endpoint (host:port)
+	transport.Peer.Endpoint = net.JoinHostPort(tunnel.RemoteIP.String(), strconv.Itoa(tunnel.RemotePort))
+	transport.Peer.PublicKey = tunnel.RemotePublicKey
 
 	_, err = os.Stat(confPath)
 	var confFile *os.File
@@ -45,7 +51,7 @@ func (cfg *Config) Configure() (err error) {
 		}
 	}
 
-	cfg.Logger.Info(log.VerbosityStandard, "Writing configuration file at %q", confPath)
+	transport.Logger.Info(log.VerbosityStandard, "Writing configuration file at %q", confPath)
 
 	confFileContents := fmt.Sprintf(
 		`[Interface]
@@ -58,13 +64,13 @@ PublicKey = %s
 PersistentKeepalive = %d
 AllowedIPs = %s
 `,
-		cfg.Address,
-		cfg.PrivateKey,
-		cfg.MTU,
-		cfg.Peer.Endpoint,
-		cfg.Peer.PublicKey,
-		cfg.Peer.KeepAlive,
-		joinAllowed(cfg.Peer.AllowedIPs),
+		transport.Address,
+		transport.ExternalConfig.Secrets.PrivateKey,
+		transport.ExternalConfig.MTU,
+		transport.Peer.Endpoint,
+		transport.Peer.PublicKey,
+		transport.Peer.KeepAlive,
+		joinAllowed(transport.Peer.AllowedIPs),
 	)
 
 	_, err = confFile.WriteString(confFileContents)
@@ -76,15 +82,28 @@ AllowedIPs = %s
 	return
 }
 
-// Retrieves the IP address of the local tunnel interface
-func (cfg *Config) GetLocalTunnelIP() (address string, err error) {
-	confPath := filepath.Join(DefaultConfigDir, cfg.Interface+ConfigFileExtension)
+// Helper to retrieve key from generic transport type
+func (transport *Config) GetPublicKey() (key string) {
+	key = transport.ExternalConfig.Secrets.PublicKey
+	return
+}
+
+// Helper to retrieve interface from generic transport type
+func (transport *Config) GetInterfaceName() (intf string) {
+	intf = transport.ExternalConfig.InterfaceName
+	return
+}
+
+// Retrieves the IP address of the local tunnel interface from the config file
+func (transport *Config) GetLocalTunnelIP() (ip net.IP, err error) {
+	confPath := filepath.Join(transport.ExternalConfig.ConfigDirectory,
+		transport.ExternalConfig.InterfaceName+ConfigFileExtension)
 
 	confContents, err := os.ReadFile(confPath)
 	if err != nil && !os.IsNotExist(err) {
 		return
 	} else if err != nil && os.IsNotExist(err) {
-		err = fmt.Errorf("cannot get address because config does not exist at '%s'", confPath)
+		err = fmt.Errorf("cannot get local address in config '%s': %w", confPath, os.ErrNotExist)
 		return
 	}
 
@@ -103,24 +122,23 @@ func (cfg *Config) GetLocalTunnelIP() (address string, err error) {
 		}
 		value := strings.TrimSpace(field[1])
 
-		ipCidr := strings.Split(value, "/")
-		address = ipCidr[0]
-
-		break
+		ip, _, err = net.ParseCIDR(value)
+		return
 	}
 
 	return
 }
 
-// Retrieves the public IP address of the remote server (entrance address)
-func (cfg *Config) GetServerPublicIP() (address string, err error) {
-	confPath := filepath.Join(DefaultConfigDir, cfg.Interface+ConfigFileExtension)
+// Retrieves the public IP address of the remote server (entrance address) from the config file
+func (transport *Config) GetServerPublicIP() (ip net.IP, err error) {
+	confPath := filepath.Join(transport.ExternalConfig.ConfigDirectory,
+		transport.ExternalConfig.InterfaceName+ConfigFileExtension)
 
 	confContents, err := os.ReadFile(confPath)
 	if err != nil && !os.IsNotExist(err) {
 		return
 	} else if err != nil && os.IsNotExist(err) {
-		err = fmt.Errorf("cannot get remote address because config does not exist at '%s'", confPath)
+		err = fmt.Errorf("cannot get remote address in config '%s': %w", confPath, os.ErrNotExist)
 		return
 	}
 
@@ -139,13 +157,18 @@ func (cfg *Config) GetServerPublicIP() (address string, err error) {
 		}
 		value := strings.TrimSpace(field[1])
 
+		var address string
 		address, _, err = net.SplitHostPort(value)
 		if err != nil {
-			err = fmt.Errorf("invalid endpoint: '%s': %w", value, err)
+			err = fmt.Errorf("invalid endpoint: %q: %w", value, err)
 			return
 		}
 
-		break
+		ip = net.ParseIP(address)
+		if ip == nil {
+			err = fmt.Errorf("invalid address found in config: %q", address)
+		}
+		return
 	}
 
 	return
@@ -153,7 +176,7 @@ func (cfg *Config) GetServerPublicIP() (address string, err error) {
 
 func joinAllowed(ips []string) (ipList string) {
 	if len(ips) == 0 {
-		ipList = "0.0.0.0/0"
+		ipList = DefaultAllowedIPs
 	} else {
 		ipList = strings.Join(ips, ", ")
 	}

@@ -31,4 +31,6 @@ const (
 	NSrouting   string = "Routing"
 	NSfirewall  string = "Firewall"
 	NSdns       string = "DNS"
+	NSpShpSl    string = "SharpSoul"
+	NSpBlrMrk   string = "BlurredMark"
 )

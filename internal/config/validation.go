@@ -13,20 +13,7 @@ func (cfg *Config) CheckForEmpty() (err error) {
 	rules := []rule{
 		{"DefaultGW", cfg.Local.DefaultGW == ""},
 		{"DefaultGWIntf", cfg.Local.DefaultGWIntf == ""},
-		{"DNSServer", cfg.Local.DNSServer == ""},
-		{"SecretsPath", cfg.SecretsPath == ""},
-		{"FirstHopcfgPath", cfg.VPN.ConfigDirectory == ""},
-		{"FirstHopInterface", cfg.VPN.FirstHop.Interface == ""},
 		{"InternetDNSServer", cfg.VPN.InternetDNSServer == ""},
-		{"SecondHopInterface", cfg.VPN.SecondHop.Interface == ""},
-		{"FirstHopMTU", cfg.VPN.FirstHop.MTU == 0 || cfg.VPN.FirstHop.MTU > 1500},
-		{"SecondHopMTU", cfg.VPN.SecondHop.MTU == 0 || cfg.VPN.SecondHop.MTU > 1500},
-		{"FirstHopKeepAlive", cfg.VPN.FirstHop.KeepAlive == 0},
-		{"SecondHopKeepAlive", cfg.VPN.SecondHop.KeepAlive == 0},
-		{"FirstHopRegionCacheFile", cfg.VPN.FirstHop.RegionCacheFile == ""},
-		{"SecondHopRegionCacheFile", cfg.VPN.SecondHop.RegionCacheFile == ""},
-		{"ConnectionTestTimeout", cfg.VPN.ConnectTestTimeout == 0},
-		{"KeyPropagationTime", cfg.VPN.KeyPropagationTime == 0},
 		{"PublicIPQueryEndpoint", cfg.VPN.PubIPQueryEndpoint == ""},
 	}
 
@@ -35,9 +22,28 @@ func (cfg *Config) CheckForEmpty() (err error) {
 			missingFields = append(missingFields, r.name)
 		}
 	}
-
 	if len(missingFields) > 0 {
 		err = fmt.Errorf("missing required commands: %q", missingFields)
+	}
+
+	if len(cfg.VPN.Providers) == 0 {
+		err = fmt.Errorf("no providers specified, nothing to do")
+		return
+	}
+
+	for index, provider := range cfg.VPN.Providers {
+		if provider.Name == "" {
+			err = fmt.Errorf("provider at position %d is missing provider name", index)
+			return
+		}
+		if provider.Transport.Name == "" {
+			err = fmt.Errorf("provider %q is missing it's transport name", provider.Name)
+			return
+		}
+		if provider.Transport.Config == "" {
+			err = fmt.Errorf("provider %q must have exactly one transport", provider.Name)
+			return
+		}
 	}
 	return
 }

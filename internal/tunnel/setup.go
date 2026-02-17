@@ -1,209 +1,132 @@
 package tunnel
 
 import (
-	"encoding/json"
 	"fmt"
 	"naiagw/internal/config"
 	"naiagw/internal/global"
 	"naiagw/internal/log"
 	"naiagw/internal/network"
-	"naiagw/internal/providers/blurredmark"
-	"naiagw/internal/providers/sharpsoul"
+	"naiagw/internal/registry"
 	"naiagw/internal/system"
-	"naiagw/internal/transport/wireguard"
-	"os"
-	"time"
+	"strconv"
 )
 
 // Starts all tunnels according to configuration
-func StartAll(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, err error) {
-	orchLogger := baseLogger.NewChild(log.NSorch)
+func StartNested(baseLogger *log.Logger, cfg config.Config) (cleanupRequired bool, err error) {
+	var parentInterface string = cfg.Local.DefaultGWIntf
 
-	// Read in secrets JSON config file
-	secretsConfig, err := os.ReadFile(cfg.SecretsPath)
-	if err != nil {
-		err = fmt.Errorf("failed to read secrets config file: %w", err)
-		return
-	}
+	for index, providerConf := range cfg.VPN.Providers {
+		logger := baseLogger.NewChild(log.NSorch, "Node"+strconv.Itoa(index+1))
+		sys := system.NewLinux(logger, global.ResolvConf)
 
-	// Parse secrets config
-	var secrets config.SecretConfig
-	err = json.Unmarshal(secretsConfig, &secrets)
-	if err != nil {
-		err = fmt.Errorf("failed to parse secrets config: %w", err)
-		return
-	}
+		// Load this hop's specific provider and transport
+		var provider global.Provider
+		provider, err = registry.LoadProvider(providerConf.Name, logger, providerConf.Config)
+		if err != nil {
+			err = fmt.Errorf("failed to create provider %d: %w", index, err)
+			return
+		}
+		var transport global.Transport
+		transport, err = registry.LoadTransport(providerConf.Transport.Name, logger, providerConf.Transport.Config)
+		if err != nil {
+			err = fmt.Errorf("failed to create transport %d: %w", index, err)
+			return
+		}
 
-	// Check if VPN interfaces already exists, if so bail
-	interface1nodeExists, err := network.CheckInterfacePresence(cfg.VPN.FirstHop.Interface)
-	if err != nil {
-		err = fmt.Errorf("failed to check existing first node network interfaces: %w", err)
-		return
-	}
-	interface2nodeExists, err := network.CheckInterfacePresence(cfg.VPN.SecondHop.Interface)
-	if err != nil {
-		err = fmt.Errorf("failed to check existing second node network interfaces: %w", err)
-		return
-	}
-	if interface1nodeExists || interface2nodeExists {
-		err = fmt.Errorf("vpn interfaces already exist")
-		cleanupRequired = true
-		return
-	}
+		// Explicitly deny partial setups
+		var exists bool
+		exists, err = network.CheckInterfacePresence(transport.GetInterfaceName())
+		if err != nil {
+			err = fmt.Errorf("failed to check existing node %d network interfaces: %w", index, err)
+			return
+		}
+		if exists {
+			err = fmt.Errorf("tunnel is already set up at config provider index %d: Please tear down the existing setup before attempting connection", index)
+			return
+		}
 
-	// Logger for this node
-	logger := orchLogger.NewChild("Node1")
-	sys := system.NewLinux(logger, global.ResolvConf)
+		// First hop causes first and only DNS server swap
+		var dnsServer string
+		if index == 0 {
+			dnsServer = cfg.Local.LocalDNSServer
+		} else {
+			dnsServer = cfg.VPN.InternetDNSServer
+		}
 
-	logger.Info(log.VerbosityStandard, "Gathering Server List")
-	regionData, err := sharpsoul.RetrieveRegions(secrets.FirstHop.ServerListAPI, cfg.Local.DNSServer, cfg.VPN.FirstHop.RegionCacheFile)
-	if err != nil {
-		return
-	}
+		// Register this client and get tunnel setup information
+		var tunnel global.TunnelInfo
+		tunnel, err = provider.Setup(transport.GetPublicKey(), dnsServer)
+		if err != nil {
+			err = fmt.Errorf("failed to setup provider %d: %w", index, err)
+			cleanupRequired = true
+			return
+		}
 
-	logger.Info(log.VerbosityStandard, "Selecting region")
-	firstHopEntranceAddress, firstHopPubKey, err := sharpsoul.SelectRegion(regionData, secrets.FirstHop.Region)
-	if err != nil {
-		err = fmt.Errorf("failed to parse 1st node region data: %w", err)
-		return
-	}
+		// Setup the local tunnel with provider information
+		err = transport.Configure(tunnel)
+		if err != nil {
+			err = fmt.Errorf("failed to setup transport %d config: %w", index, err)
+			cleanupRequired = true
+			return
+		}
 
-	// 1st node - Add public key to api and retrieve tunnels client IP - idk how to access their API
-	//firstHopTunnelIP, err := sharpsoul.RetrieveClientTunnelIP(secrets.FirstHop.AddKeyAPI, secrets.FirstHop.ID.AccountID, secrets.FirstHop.ID.PublicKey)
-	// Use hardcoded tunnel IP from manual website key upload
-	firstHopTunnelIP := secrets.FirstHop.ID.TunnelIP
+		// Actual system resolver swap only needs to occur at the beginning (just before interface is brought up)
+		if index == 0 {
+			err = sys.SetDNS(cfg.Local.LocalDNSServer, cfg.VPN.InternetDNSServer)
+			if err != nil {
+				err = fmt.Errorf("failed to change system DNS server to internet one: %w", err)
+				cleanupRequired = true
+				return
+			}
+		}
 
-	node1Cfg := wireguard.New(logger, cfg.VPN.FirstHop.Interface,
-		secrets.FirstHop.ID.PrivateKey,
-		firstHopTunnelIP,
-		cfg.VPN.FirstHop.MTU,
-		firstHopEntranceAddress,
-		firstHopPubKey,
-		cfg.VPN.FirstHop.KeepAlive, nil)
-	err = node1Cfg.Configure()
-	if err != nil {
-		err = fmt.Errorf("failed to write 1st node config: %w", err)
-		cleanupRequired = true
-		return
-	}
+		// Optional: only needed for bootstrap first tunnel
+		var gateway string
+		if index == 0 {
+			gateway = cfg.Local.DefaultGW
+		} else {
+			gateway = "" // Allowed for route add
+		}
 
-	err = sys.SetDNS(cfg.Local.DNSServer, cfg.VPN.InternetDNSServer)
-	if err != nil {
-		err = fmt.Errorf("failed to change system DNS server to internet one: %w", err)
-		cleanupRequired = true
-		return
-	}
+		// Always ensure traffic going to this hop's entrance (public) address is routed through the underlying interface (either real or the last VPN tunnel)
+		// Ensures that nested children are routed through their direct parent and not out the base system interface
+		err = sys.AddRoute(system.RouteRule{
+			Destination: tunnel.RemoteIP.String(),
+			Gateway:     gateway,
+			Interface:   parentInterface,
+		})
+		if err != nil {
+			err = fmt.Errorf("failed to add static route to node %d public address through node %d interface %q: %w",
+				index, index-1, parentInterface, err)
+			cleanupRequired = true
+			return
+		}
 
-	firstHopEntranceIP, err := node1Cfg.GetServerPublicIP()
-	if err != nil {
-		cleanupRequired = true
-		return
-	}
+		// Always ensure traffic routing through a tunnel uses that tunnels entrance address
+		// This removes the requirement that the remote VPN server understand local networking topology
+		err = sys.AddSNAT(system.SNATRule{
+			OutInterface: transport.GetInterfaceName(),
+			ToIP:         tunnel.LocalIP.String(),
+		})
+		if err != nil {
+			err = fmt.Errorf("failed to add postrouting rule for node %d: %w", index, err)
+			cleanupRequired = true
+			return
+		}
 
-	err = sys.AddRoute(system.RouteRule{
-		Destination: firstHopEntranceIP,
-		Gateway:     cfg.Local.DefaultGW,
-		Interface:   cfg.Local.DefaultGWIntf,
-	})
-	if err != nil {
-		err = fmt.Errorf("failed to add static route to 1st node: %w", err)
-		cleanupRequired = true
-		return
-	}
-
-	err = node1Cfg.Up()
-	if err != nil {
-		err = fmt.Errorf("failed to start 1st node tunnel: %w", err)
-		cleanupRequired = true
-		return
-	}
-
-	err = sharpsoul.HealthCheck(logger, cfg.VPN)
-	if err != nil {
-		cleanupRequired = true
-		return
-	}
-
-	// ###########################################################################################################
-	// ===========================================================================================================
-	// ###########################################################################################################
-
-	// Logger for this node
-	logger = orchLogger.NewChild("Node2")
-	sys = system.NewLinux(logger, global.ResolvConf)
-
-	logger.Info(log.VerbosityStandard, "Gathering Server List")
-	regionData, err = blurredmark.RetrieveRegions(secrets.SecondHop.ServerListAPI, cfg.VPN.InternetDNSServer, cfg.VPN.SecondHop.RegionCacheFile)
-	if err != nil {
-		cleanupRequired = true
-		return
-	}
-
-	logger.Info(log.VerbosityStandard, "Selecting region")
-	secondHopEntranceAddress, secondHopPubKey, err := blurredmark.SelectRegion(regionData, secrets.SecondHop.Region)
-	if err != nil {
-		err = fmt.Errorf("failed to parse 2nd node region data: %w", err)
-		cleanupRequired = true
-		return
-	}
-
-	// 2nd node - Add public key to api and retrieve tunnels client IP
-	secondHopTunnelIP, err := blurredmark.RetrieveClientTunnelIP(secrets.SecondHop.AddKeyAPI,
-		secrets.SecondHop.ID.AccountID,
-		secrets.SecondHop.ID.PublicKey,
-		cfg.VPN.InternetDNSServer)
-	if err != nil {
-		err = fmt.Errorf("failed to retrieve 2nd node tunnel IP: %w", err)
-		cleanupRequired = true
-		return
-	}
-
-	node2Cfg := wireguard.New(logger, cfg.VPN.SecondHop.Interface,
-		secrets.SecondHop.ID.PrivateKey,
-		secondHopTunnelIP,
-		cfg.VPN.SecondHop.MTU,
-		secondHopEntranceAddress,
-		secondHopPubKey,
-		cfg.VPN.SecondHop.KeepAlive, nil)
-	err = node2Cfg.Configure()
-	if err != nil {
-		err = fmt.Errorf("failed to write 2nd node config: %w", err)
-		cleanupRequired = true
-		return
-	}
-
-	secondHopTunnelIP, err = node2Cfg.GetLocalTunnelIP()
-	if err != nil {
-		cleanupRequired = true
-		return
-	}
-
-	err = sys.AddSNAT(system.SNATRule{
-		OutInterface: cfg.VPN.SecondHop.Interface,
-		ToIP:         secondHopTunnelIP,
-	})
-	if err != nil {
-		err = fmt.Errorf("failed to add postrouting rule for 2nd node: %w", err)
-		cleanupRequired = true
-		return
-	}
-
-	logger.Info(log.VerbosityStandard,
-		"Waiting %d seconds for public Key to propagate to 2nd node servers",
-		cfg.VPN.KeyPropagationTime)
-	time.Sleep(time.Duration(cfg.VPN.KeyPropagationTime) * time.Second)
-
-	err = node2Cfg.Up()
-	if err != nil {
-		err = fmt.Errorf("failed to start 2nd node tunnel: %w", err)
-		cleanupRequired = true
-		return
-	}
-
-	err = blurredmark.HealthCheck(logger, cfg.VPN)
-	if err != nil {
-		cleanupRequired = true
-		return
+		// Bring up the transport tunnel and ensure data can flow
+		err = transport.Up()
+		if err != nil {
+			err = fmt.Errorf("failed to start tunnel %d: %w", index, err)
+			cleanupRequired = true
+			return
+		}
+		err = provider.HealthCheck()
+		if err != nil {
+			cleanupRequired = true
+			return
+		}
+		parentInterface = transport.GetInterfaceName() // Set for next nodes routing rule
 	}
 	return
 }

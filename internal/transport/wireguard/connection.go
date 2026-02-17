@@ -9,49 +9,49 @@ import (
 )
 
 // Activates wireguard interface
-func (cfg *Config) Up() (err error) {
-	cfg.Logger.Info(log.VerbosityStandard, "Activating interface %q", cfg.Interface)
+func (transport *Config) Up() (err error) {
+	transport.Logger.Info(log.VerbosityStandard, "Activating interface %q", transport.ExternalConfig.InterfaceName)
 
-	cmd := exec.Command("wg-quick", "up", cfg.Interface)
+	cmd := exec.Command("wg-quick", "up", transport.ExternalConfig.InterfaceName)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		err = fmt.Errorf("wg up failed: %s: %w", string(out), err)
 		return
 	}
 
-	cfg.Logger.Success(log.VerbosityStandard, "Activated interface %q", cfg.Interface)
-
+	transport.Logger.Success(log.VerbosityStandard, "Activated interface %q", transport.ExternalConfig.InterfaceName)
 	return
 }
 
 // Deactivates wireguard interface if present and removes configuration file if present
-func (cfg *Config) Down() (err error) {
-	up, err := cfg.IsUp()
-	if err != nil {
-		return
-	}
+func (transport *Config) Down() (err error) {
+	up := transport.IsUp()
 	if up {
-		cfg.Logger.Info(log.VerbosityStandard, "Deactivating interface %q", cfg.Interface)
+		transport.Logger.Info(log.VerbosityStandard, "Deactivating interface %q", transport.ExternalConfig.InterfaceName)
 
-		cmd := exec.Command("wg-quick", "down", cfg.Interface)
+		cmd := exec.Command("wg-quick", "down", transport.ExternalConfig.InterfaceName)
 		var out []byte
 		out, err = cmd.CombinedOutput()
 		if err != nil {
 			err = fmt.Errorf("wg down failed: %s: %w", string(out), err)
 			return
 		}
-	}
-	cfg.Logger.Success(log.VerbosityStandard, "Deactivated interface %q", cfg.Interface)
 
-	confPath := filepath.Join(DefaultConfigDir, cfg.Interface+".conf")
+		transport.Logger.Success(log.VerbosityStandard, "Deactivated interface %q", transport.ExternalConfig.InterfaceName)
+	}
+
+	confPath := filepath.Join(transport.ExternalConfig.ConfigDirectory,
+		transport.ExternalConfig.InterfaceName+ConfigFileExtension)
 	_, err = os.Stat(confPath)
 	if err != nil && !os.IsNotExist(err) {
+		err = fmt.Errorf("failed to check existence of %q: %w", confPath, err)
 		return
 	}
 	if err == nil {
-		cfg.Logger.Info(log.VerbosityStandard, "Removing config %q", confPath)
+		transport.Logger.Info(log.VerbosityStandard, "Removing config %q", confPath)
 		err = os.Remove(confPath)
 		if err != nil {
+			err = fmt.Errorf("failed to remove %q: %w", confPath, err)
 			return
 		}
 	}
@@ -61,9 +61,9 @@ func (cfg *Config) Down() (err error) {
 }
 
 // Checks if wireguard interface is active
-func (cfg *Config) IsUp() (up bool, err error) {
-	cmd := exec.Command("wg", "show", cfg.Interface)
-	err = cmd.Run()
+func (transport *Config) IsUp() (up bool) {
+	cmd := exec.Command("wg", "show", transport.ExternalConfig.InterfaceName)
+	err := cmd.Run()
 	if err != nil {
 		up = false
 		return
@@ -73,8 +73,8 @@ func (cfg *Config) IsUp() (up bool, err error) {
 }
 
 // Retrieves current interface status information
-func (cfg *Config) ShowStatus() (status string, err error) {
-	cmd := exec.Command("wg", "show", cfg.Interface)
+func (transport *Config) ShowStatus() (status string, err error) {
+	cmd := exec.Command("wg", "show", transport.ExternalConfig.InterfaceName)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		err = fmt.Errorf("wg show failed: %s: %w", string(out), err)

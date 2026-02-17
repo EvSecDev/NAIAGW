@@ -1,7 +1,7 @@
 package global
 
 const (
-	ProgVersion string = "v0.6.2"
+	ProgVersion string = "v0.7.0"
 	ProgName    string = "NAIAGW"
 
 	ErrPrefix  string = "[-] "

@@ -12,6 +12,8 @@ For more information about this concept, please see `docs/Background.md`.
 
 This program is *currently* bespoke and will likely not work for you.
 
+As it is bespoke, test coverage is very low and is likely to stay that way.
+
 ## Usage
 
 This repository provides no compiled binary.
@@ -20,4 +22,13 @@ If you wish to try it, clone the repository and run the build script (it is hard
 
 ## Providers
 
-A provider is the term used to describe the remote servers (or nodes) that this program sets up tunnels through.
+Provider is the term used to describe the remote servers (or nodes) that this program sets up tunnels through.
+
+A provider can be a third party service that offers a public API to register with and retrieve nodes.
+Or, a provider can be a self-managed node or nodes.
+
+## Transports
+
+Transport is the term used to describe the tunneling protocol that one or more providers will leverage.
+
+An example of a transport is Wireguard, or OpenVPN.

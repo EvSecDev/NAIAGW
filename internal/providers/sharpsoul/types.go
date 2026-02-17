@@ -1,50 +1,38 @@
 package sharpsoul
 
-// Struct for 1st hop region API
-type RegionsAPI struct {
-	Wireguard []struct {
-		Gateway     string  `json:"gateway,omitempty"`
-		CountryCode string  `json:"country_code,omitempty"`
-		Country     string  `json:"country,omitempty"`
-		City        string  `json:"city,omitempty"`
-		Latitude    float64 `json:"latitude,omitempty"`
-		Longitude   float64 `json:"longitude,omitempty"`
-		Isp         string  `json:"isp,omitempty"`
-		Hosts       []struct {
-			Hostname  string `json:"hostname,omitempty"`
-			Host      string `json:"host,omitempty"`
-			PublicKey string `json:"public_key,omitempty"`
-			LocalIP   string `json:"local_ip,omitempty"`
-			Ipv6      struct {
-				LocalIP string `json:"local_ip,omitempty"`
-			} `json:"ipv6,omitempty"`
-			MultihopPort int `json:"multihop_port,omitempty"`
-		} `json:"hosts,omitempty"`
-	} `json:"wireguard,omitempty"`
-	Openvpn []struct {
-		Gateway     string   `json:"gateway,omitempty"`
-		CountryCode string   `json:"country_code,omitempty"`
-		Country     string   `json:"country,omitempty"`
-		City        string   `json:"city,omitempty"`
-		Latitude    float64  `json:"latitude,omitempty"`
-		Longitude   float64  `json:"longitude,omitempty"`
-		Isp         string   `json:"isp,omitempty"`
-		IPAddresses []string `json:"ip_addresses,omitempty"`
-	} `json:"openvpn,omitempty"`
-	Config struct {
-		Antitracker struct {
-			Default struct {
-				IP         string `json:"ip,omitempty"`
-				MultihopIP string `json:"multihop-ip,omitempty"`
-			} `json:"default,omitempty"`
-			Hardcore struct {
-				IP         string `json:"ip,omitempty"`
-				MultihopIP string `json:"multihop-ip,omitempty"`
-			} `json:"hardcore,omitempty"`
-		} `json:"antitracker,omitempty"`
-		API struct {
-			Ips   []string `json:"ips,omitempty"`
-			Ipv6S []string `json:"ipv6s,omitempty"`
-		} `json:"api,omitempty"`
-	} `json:"config,omitempty"`
+import "naiagw/internal/log"
+
+// Internal configuration
+type Config struct {
+	Logger         *log.Logger
+	ExternalConfig Definition
+}
+
+// External (supplied) configuration
+type Definition struct {
+	ServerListAPI      string          `json:"server_list_api"`
+	AddKeyAPI          string          `json:"add_key_api"`
+	KeyPropagationTime int             `json:"key_propagation_seconds"`
+	Checks             HealthCheck     `json:"health_check"`
+	Region             Region          `json:"region_choices"`
+	RegionCacheFile    string          `json:"region_cache_file"`
+	Secrets            IdentitySecrets `json:"secrets"`
+}
+
+type HealthCheck struct {
+	Address string `json:"address"`
+	Port    string `json:"tcp_port"`
+	Timeout int    `json:"timeout_seconds"`
+}
+
+type Region struct {
+	InCountries  []string `json:"in_countries"`
+	InCities     []string `json:"in_cities"`
+	OutCountries []string `json:"out_countries"`
+	OutCities    []string `json:"out_cities"`
+}
+
+type IdentitySecrets struct {
+	AccountID string `json:"account_id"`
+	TunnelIP  string `json:"tunnel_ip"`
 }

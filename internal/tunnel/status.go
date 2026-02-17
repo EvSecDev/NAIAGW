@@ -5,76 +5,37 @@ import (
 	"naiagw/internal/config"
 	"naiagw/internal/global"
 	"naiagw/internal/http"
+	"naiagw/internal/log"
 	"naiagw/internal/network"
-	"os/exec"
+	"naiagw/internal/registry"
 	"strings"
 )
 
-// Prints current system network interface status and wireguard status
-func PrintStatus(VPNConf config.VPNSettings) (err error) {
-	interfaceNode1Exists, err := network.CheckInterfacePresence(VPNConf.FirstHop.Interface)
-	if err != nil {
-		err = fmt.Errorf("failed to check existing first node network interfaces: %w", err)
-		return
-	}
-	interfaceNode2Exists, err := network.CheckInterfacePresence(VPNConf.SecondHop.Interface)
-	if err != nil {
-		err = fmt.Errorf("failed to check existing second node network interfaces: %w", err)
-		return
-	}
-
-	if !interfaceNode1Exists && !interfaceNode2Exists {
-		fmt.Printf("%sNo VPN Interfaces are currently active\n", global.ErrPrefix)
-		return
-	}
-
-	// Print interface information
-	if interfaceNode1Exists {
-		// Network interface info
-		cmd := exec.Command("ip", "a", "show", VPNConf.FirstHop.Interface)
-
-		var interfaceInfo []byte
-		interfaceInfo, err = cmd.CombinedOutput()
+// Prints current network transport status for all configured transports
+func PrintStatus(baseLogger *log.Logger, VPNConf config.VPNSettings) (err error) {
+	for index, providerConf := range VPNConf.Providers {
+		var transport global.Transport
+		transport, err = registry.LoadTransport(providerConf.Transport.Name, baseLogger, providerConf.Transport.Config)
 		if err != nil {
-			err = fmt.Errorf("failed to get interface information: %w", err)
+			err = fmt.Errorf("failed to create transport %d: %w", index, err)
 			return
 		}
 
-		// Wireguard stats
-		cmd = exec.Command("wg", "show", VPNConf.FirstHop.Interface)
-
-		var wgInfo []byte
-		wgInfo, err = cmd.CombinedOutput()
+		var exists bool
+		exists, err = network.CheckInterfacePresence(transport.GetInterfaceName())
 		if err != nil {
-			err = fmt.Errorf("failed to get wireguard information: %w", err)
+			err = fmt.Errorf("failed to check existing node %d network interfaces: %w", index, err)
 			return
 		}
-
-		fmt.Printf("%s\n%s", string(interfaceInfo), string(wgInfo))
-	}
-	fmt.Println()
-	if interfaceNode2Exists {
-		// Network interface info
-		cmd := exec.Command("ip", "a", "show", VPNConf.SecondHop.Interface)
-
-		var interfaceInfo []byte
-		interfaceInfo, err = cmd.CombinedOutput()
-		if err != nil {
-			err = fmt.Errorf("failed to get interface information: %w", err)
-			return
+		if !exists {
+			continue
 		}
 
-		// Wireguard stats
-		cmd = exec.Command("wg", "show", VPNConf.SecondHop.Interface)
-
-		var wgInfo []byte
-		wgInfo, err = cmd.CombinedOutput()
+		err = transport.PrintStatus()
 		if err != nil {
-			err = fmt.Errorf("failed to get wireguard information: %w", err)
+			err = fmt.Errorf("node %d failed status check: %w", index, err)
 			return
 		}
-
-		fmt.Printf("%s\n%s", string(interfaceInfo), string(wgInfo))
 	}
 	return
 }

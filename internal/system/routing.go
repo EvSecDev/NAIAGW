@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// Adds route if one does not already exist
+// Adds route if one does not already exist.
+// Gateway address is optional.
 func (l *Linux) AddRoute(rule RouteRule) (err error) {
 	exists, err := l.RouteExists(rule)
 	if err != nil {
@@ -17,15 +18,27 @@ func (l *Linux) AddRoute(rule RouteRule) (err error) {
 		return
 	}
 
-	l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
-		"Adding route to %q through %q out interface %q",
-		rule.Destination, rule.Gateway, rule.Interface)
+	var cmd *exec.Cmd
+	if rule.Gateway != "" {
+		l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
+			"Adding route to %q through %q out interface %q",
+			rule.Destination, rule.Gateway, rule.Interface)
 
-	cmd := exec.Command("ip", "route", "add",
-		rule.Destination,
-		"via", rule.Gateway,
-		"dev", rule.Interface,
-	)
+		cmd = exec.Command("ip", "route", "add",
+			rule.Destination,
+			"via", rule.Gateway,
+			"dev", rule.Interface,
+		)
+	} else {
+		l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
+			"Adding route to %q out interface %q",
+			rule.Destination, rule.Interface)
+
+		cmd = exec.Command("ip", "route", "add",
+			rule.Destination,
+			"dev", rule.Interface,
+		)
+	}
 
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -58,15 +71,27 @@ func (l *Linux) DeleteRoute(rule RouteRule) (err error) {
 		return
 	}
 
-	l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
-		"Removing route to %q through %q out interface %q",
-		rule.Destination, rule.Gateway, rule.Interface)
+	var cmd *exec.Cmd
+	if rule.Gateway != "" {
+		l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
+			"Removing route to %q through %q out interface %q",
+			rule.Destination, rule.Gateway, rule.Interface)
 
-	cmd := exec.Command("ip", "route", "del",
-		rule.Destination,
-		"via", rule.Gateway,
-		"dev", rule.Interface,
-	)
+		cmd = exec.Command("ip", "route", "del",
+			rule.Destination,
+			"via", rule.Gateway,
+			"dev", rule.Interface,
+		)
+	} else {
+		l.Logger.NewChild(log.NSrouting).Info(log.VerbosityStandard,
+			"Removing route to %q out interface %q",
+			rule.Destination, rule.Interface)
+
+		cmd = exec.Command("ip", "route", "del",
+			rule.Destination,
+			"dev", rule.Interface,
+		)
+	}
 
 	out, err := cmd.CombinedOutput()
 	if err != nil {

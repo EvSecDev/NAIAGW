@@ -7,9 +7,10 @@ import (
 	"strings"
 )
 
-func PrintCachedRegions(regionCacheFile string) (err error) {
+// Prints out the current cached region information in a human-readable format.
+func (provider *Config) printCachedRegions() (err error) {
 	// Read in cached region file
-	regionData, err := os.ReadFile(regionCacheFile)
+	regionData, err := os.ReadFile(provider.ExternalConfig.RegionCacheFile)
 	if err != nil {
 		err = fmt.Errorf("failed to load cached region data file: %w", err)
 		return

@@ -6,15 +6,14 @@ import (
 	"os"
 )
 
-func PrintCachedRegions(regionCacheFile string) (err error) {
-	// Read in cached region file
-	regionData, err := os.ReadFile(regionCacheFile)
+// Prints out the current cached region information in a human-readable format.
+func (provider *Config) printCachedRegions() (err error) {
+	regionData, err := os.ReadFile(provider.ExternalConfig.RegionCacheFile)
 	if err != nil {
 		err = fmt.Errorf("failed to load cached region data file: %w", err)
 		return
 	}
 
-	// Unmarshal received json region list
 	var regionList RegionsAPI
 	err = json.Unmarshal(regionData, &regionList)
 	if err != nil {
@@ -22,11 +21,9 @@ func PrintCachedRegions(regionCacheFile string) (err error) {
 		return
 	}
 
-	// Print header
 	fmt.Printf("Country\n   City\n")
 	fmt.Printf("------------------------\n")
 
-	// Show all available regions
 	for _, country := range regionList.Countries {
 		fmt.Printf("%s\n", country.Name)
 		for _, city := range country.Cities {
